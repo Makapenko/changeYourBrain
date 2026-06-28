@@ -1,0 +1,23 @@
+# Local agent / IDE context
+AGENTS.md
+.agents/
+.codex/
+.vscode/
+.idea/
+
+# Drafts and project notes
+TODO.txt
+описание заданий от zai.txt
+index.old.html
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Local runtime / dependency artifacts
+node_modules/
+.env
+.env.*
+*.log

@@ -1,0 +1,221 @@
+/* =========================================
+   ТОСТЫ
+   ========================================= */
+function showToast(message, type='success') {
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.textContent = message;
+  document.getElementById('toasts').appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add('show'));
+  setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 2500);
+}
+
+/* =========================================
+   ГЛАВНЫЙ РЕНДЕР
+   ========================================= */
+// Выбирает главный экран на основе активной вкладки и текущего дня.
+function render() {
+  const mainContent = document.getElementById('mainContent');
+  if (activeDay) {
+    mainContent.innerHTML = renderDayView(activeDay, viewMode);
+    initDayTask(activeDay, viewMode);
+  } else if (activeTab === 'today' && getCurrentDay()) {
+    activeDay = getCurrentDay();
+    mainContent.innerHTML = renderDayView(activeDay, viewMode);
+    initDayTask(activeDay, viewMode);
+  } else if (activeTab === 'days') {
+    mainContent.innerHTML = renderDaysList();
+  } else if (activeTab === 'journal') {
+    mainContent.innerHTML = renderJournal();
+  } else if (areAllDaysCompleted()) {
+    mainContent.innerHTML = renderAllDone();
+  } else {
+    mainContent.innerHTML = renderWaitingForTomorrow();
+  }
+}
+
+/* =========================================
+   СПИСОК ДНЕЙ
+   ========================================= */
+function renderDaysList() {
+  let html = renderActivePromiseSummary();
+  html += '<div style="display:flex;flex-direction:column;gap:10px;">';
+  DAYS.forEach(day => {
+    const readable = isDayReadable(day.id);
+    const completed = isDayCompleted(day.id);
+    const unlocked = isDayUnlocked(day.id);
+    let statusIcon = '';
+    if (completed) statusIcon = '<span class="day-status" style="color:var(--success)"><i class="fa-solid fa-circle-check"></i></span>';
+    else if (unlocked) statusIcon = '<span class="day-status" style="color:var(--accent)"><i class="fa-solid fa-book-open"></i></span>';
+    else if (!readable) statusIcon = '<span class="day-status" style="color:var(--muted);opacity:0.4"><i class="fa-solid fa-lock"></i></span>';
+    else statusIcon = '<span class="day-status" style="color:var(--muted)"><i class="fa-regular fa-circle"></i></span>';
+    const cls = completed ? 'completed' : (!readable ? 'locked' : '');
+    html += `<div class="day-card ${cls}" ${readable ? `data-goto="${day.id}"` : ''}>
+      <div class="day-num">${day.id}</div>
+      <div class="day-info"><h3>${day.title}</h3><p>Задание: ${day.taskTitle}</p></div>
+      ${statusIcon}
+    </div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+/* =========================================
+   ЖУРНАЛ
+   ========================================= */
+function renderJournal() {
+  let html = '<h2 style="font-family:Playfair Display,serif;font-size:1.4rem;margin-bottom:20px;">Мой путь</h2>';
+  html += renderActivePromiseSummary();
+  DAYS.forEach(day => {
+    const done = isDayCompleted(day.id);
+    const answer = state.answers['day' + day.id];
+    html += `<div class="journal-item" data-jday="${day.id}">
+      <div class="journal-header ${done ? 'done' : ''}">
+        <div class="jnum">${day.id}</div>
+        <div class="jinfo"><h4>${day.title}</h4><p>${day.taskTitle}</p></div>
+        <span class="jarrow"><i class="fa-solid fa-chevron-down"></i></span>
+      </div>
+      <div class="journal-body">${done && answer ? renderJournalAnswer(day.id, answer) : '<p class="empty-answer">Задание ещё не выполнено</p>'}</div>
+    </div>`;
+  });
+  return html;
+}
+
+function renderActivePromiseSummary() {
+  const answer = state.answers.day9;
+  if (!answer || !answer.promised || typeof answer.strategy !== 'number' || !BRAIN_STRATEGIES[answer.strategy]) return '';
+  const strategy = BRAIN_STRATEGIES[answer.strategy];
+  const frequency = answer.frequency === 'Другое' ? answer.frequencyOther : answer.frequency;
+  const schedule = [answer.date, answer.time, frequency].filter(Boolean).map(escapeHtml).join(', ');
+  return `<div class="promise-badge promise-dashboard">
+    <i class="fa-solid fa-certificate"></i>
+    <div><strong>Обещание мозгу активно</strong><span>${strategy.name}: ${strategy.desc}</span>${schedule ? `<span>${schedule}</span>` : ''}</div>
+  </div>`;
+}
+
+// Форматирует сохранённые ответы для вкладки журнала.
+function renderJournalAnswer(dayId, answer) {
+  let html = '';
+  switch(dayId) {
+    case 1:
+      answer.reasons.forEach((reason, index) => { if (reason) html += `<div class="answer-label">Причина ${index+1}</div><div class="answer-text">${escapeHtml(reason)}</div>`; });
+      break;
+    case 2: {
+      const helped = answer.friends.filter(friend => friend.name && friend.name.trim() && friend.helped).length;
+      html += `<div class="answer-label">Результат</div><div class="answer-text">${helped} из 10 друзей нуждались в помощи</div>`;
+      answer.friends.forEach(friend => { if (friend.name) html += `<div class="answer-text">${escapeHtml(friend.name)}${friend.helped ? ' — нуждался в помощи' + (friend.type ? ' (' + escapeHtml(friend.type) + ')' : '') : ''}</div>`; });
+      break;
+    }
+    case 3:
+      answer.people.forEach(person => { if (person.name) html += `<div class="answer-label">${escapeHtml(person.name)}</div><div class="answer-text">Суждение: ${escapeHtml(person.judgment)}${person.hasBrainIssue ? ' — возможна проблема с мозгом' : ''}</div>`; });
+      break;
+    case 4:
+      answer.achievements.forEach((achievement, index) => { if (achievement.achievement) html += `<div class="answer-label">Достижение ${index+1}</div><div class="answer-text">${escapeHtml(achievement.achievement)} — ${escapeHtml(achievement.who)}</div>`; });
+      break;
+    case 5:
+      html += `<div class="answer-label">Письмо мозгу</div><div class="answer-text">${escapeHtml(answer.letter) || '<em>Пустое письмо</em>'}</div>`;
+      break;
+    case 6:
+      html += `<div class="answer-label">Любовь к людям: ${answer.loveOthers}/10</div><div class="answer-label">Любовь к мозгу: ${answer.loveBrain}/10</div><div class="answer-text">${escapeHtml(answer.reflection) || ''}</div>`;
+      break;
+    case 7: {
+      const risks = BRIGHT_MINDS_FACTORS.filter((_, index) => answer.risks[index]).map(factor => factor.name);
+      html += `<div class="answer-label">Факторы риска (${risks.length} из 11)</div><div class="answer-text">${risks.length ? risks.join(', ') : 'Нет выявленных факторов'}</div>`;
+      break;
+    }
+    case 8:
+      html += `<div class="answer-label">Связи привычек и последствий</div>`;
+      if (answer.links && Object.keys(answer.links).length) {
+        answer.habits.forEach(habit => {
+          const links = Array.isArray(answer.links[habit]) ? answer.links[habit] : [];
+          html += `<div class="answer-text"><strong>${escapeHtml(habit)}</strong>: ${links.length ? links.map(escapeHtml).join(', ') : 'последствия не выбраны'}</div>`;
+        });
+      } else {
+        html += `<div class="answer-text">${answer.habits && answer.habits.length ? answer.habits.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+        if (answer.consequences && answer.consequences.length) html += `<div class="answer-text">Затронутые аспекты: ${answer.consequences.map(escapeHtml).join(', ')}</div>`;
+      }
+      if (answer.worst) html += `<div class="answer-label">Что страдает больше всего</div><div class="answer-text">${escapeHtml(answer.worst)}</div>`;
+      break;
+    case 9:
+      if (answer.strategy !== null && BRAIN_STRATEGIES[answer.strategy]) {
+        const frequency = answer.frequency === 'Другое' ? answer.frequencyOther : answer.frequency;
+        html += `<div class="answer-label">Выбранная стратегия</div><div class="answer-text">${BRAIN_STRATEGIES[answer.strategy].name}: ${BRAIN_STRATEGIES[answer.strategy].desc}</div>`;
+        html += `<div class="answer-text">Начало: ${escapeHtml(answer.date || 'не указано')}, Время: ${escapeHtml(answer.time || 'не указано')}, Частота: ${escapeHtml(frequency || 'не указано')}</div>`;
+        if (answer.promised) html += '<div class="answer-label" style="color:var(--success)">Обещание мозгу активно</div>';
+      }
+      break;
+    case 10:
+      html += `<div class="answer-label" style="color:var(--danger)">Крадут резерв</div>`;
+      answer.steals.forEach(item => { if (item) html += `<div class="answer-text">${escapeHtml(item)}</div>`; });
+      html += `<div class="answer-label" style="color:var(--success)">Укрепляют резерв</div>`;
+      answer.strengthens.forEach(item => { if (item) html += `<div class="answer-text">${escapeHtml(item)}</div>`; });
+      break;
+  }
+  return html || '<p class="empty-answer">Нет данных</p>';
+}
+
+function escapeHtml(value) {
+  const element = document.createElement('div');
+  element.textContent = value;
+  return element.innerHTML;
+}
+
+/* =========================================
+   ВИД ДНЯ
+   ========================================= */
+function renderDayView(dayId, mode) {
+  const day = DAYS[dayId - 1];
+  const unlocked = isDayUnlocked(dayId);
+  const completed = isDayCompleted(dayId);
+  const readable = isDayReadable(dayId);
+
+  let html = `<button class="btn-back" id="btnBack"><i class="fa-solid fa-arrow-left"></i> Назад</button>`;
+  html += `<div class="day-header anim-fade-up">
+    <div class="label">День ${day.id}</div>
+    <h2>${day.title}</h2>
+  </div>`;
+
+  if (!readable && mode === 'interactive') {
+    html += `<div class="task-locked"><i class="fa-solid fa-lock"></i><p>Этот день откроется в свой день программы</p></div>`;
+    return html;
+  }
+
+  html += `<div class="day-text anim-fade-up anim-d1">${day.text}</div>`;
+
+  if (mode === 'readonly') return html;
+
+  html += '<div class="divider"></div>';
+  html += '<div class="task-section anim-fade-up anim-d2">';
+
+  if (!unlocked) {
+    html += `<h3>Практика на сегодня</h3><p class="task-desc">${day.taskTitle}</p>`;
+    html += `<div style="margin-top:16px"><button class="btn btn-primary" id="btnMarkRead"><i class="fa-solid fa-book-open"></i> Я прочитал</button></div>`;
+  } else if (!completed) {
+    html += `<h3>Практика на сегодня</h3><p class="task-desc">${day.taskTitle}</p>`;
+    html += renderTask(day);
+    html += `<div class="task-actions"><button class="btn btn-primary" id="btnCompleteDay"><i class="fa-solid fa-check"></i> Завершить день</button></div>`;
+  } else {
+    html += `<h3>Практика на сегодня</h3><p class="task-desc">${day.taskTitle}</p>`;
+    html += '<div style="text-align:center;padding:20px;color:var(--success);font-weight:700;"><i class="fa-solid fa-circle-check"></i> День выполнен</div>';
+  }
+
+  html += '</div>';
+  return html;
+}
+
+function renderWaitingForTomorrow() {
+  const nextDayId = getFirstIncompleteDayId();
+  return `<div class="all-done anim-fade-up">
+    <span class="trophy"><i class="fa-solid fa-moon"></i></span>
+    <h2>Сегодня всё выполнено</h2>
+    <p>День ${nextDayId} откроется завтра. Один небольшой текст и одно задание в день — так путь остаётся спокойным и устойчивым.</p>
+  </div>`;
+}
+
+function renderAllDone() {
+  return `<div class="all-done anim-fade-up">
+    <span class="trophy"><i class="fa-solid fa-trophy"></i></span>
+    <h2>Первые 10 дней пройдены</h2>
+    <p>Вы сделали первый шаг к здоровью своего мозга. Продолжайте следовать стратегиям BRIGHT MINDS каждый день.</p>
+  </div>`;
+}
