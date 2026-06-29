@@ -150,6 +150,114 @@ function renderJournalAnswer(dayId, answer) {
       html += `<div class="answer-label" style="color:var(--success)">Укрепляют резерв</div>`;
       answer.strengthens.forEach(item => { if (item) html += `<div class="answer-text">${escapeHtml(item)}</div>`; });
       break;
+    case 11:
+      html += '<div class="answer-label">Сферы потенциала</div>';
+      if (answer.areas && answer.areas.length) {
+        answer.areas.forEach(areaId => {
+          const area = POTENTIAL_AREAS.find(item => item.id === areaId);
+          const note = answer.improvements && answer.improvements[areaId] ? answer.improvements[areaId] : '';
+          const score = answer.importance && answer.importance[areaId] ? answer.importance[areaId] : 3;
+          if (area && note) html += `<div class="answer-text"><strong>${escapeHtml(area.name)}</strong> (${score}/5): ${escapeHtml(note)}</div>`;
+        });
+      } else {
+        html += '<div class="answer-text">Сферы не выбраны</div>';
+      }
+      if (answer.firstStep) html += `<div class="answer-label">Первый шаг</div><div class="answer-text">${escapeHtml(answer.firstStep)}</div>`;
+      break;
+    case 12: {
+      const threats = Array.isArray(answer.threats) ? answer.threats.map(id => getBrainBattleName(BRAIN_BATTLE_THREATS, id)) : [];
+      const allies = Array.isArray(answer.allies) ? answer.allies.map(id => getBrainBattleName(BRAIN_BATTLE_ALLIES, id)) : [];
+      html += '<div class="answer-label" style="color:var(--danger)">Атакуют мозг</div>';
+      html += `<div class="answer-text">${threats.length ? threats.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      html += '<div class="answer-label" style="color:var(--success)">Защищают мозг</div>';
+      html += `<div class="answer-text">${allies.length ? allies.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      if (answer.focusThreat) html += `<div class="answer-label">Главная атака</div><div class="answer-text">${escapeHtml(getBrainBattleName(BRAIN_BATTLE_THREATS, answer.focusThreat))}</div>`;
+      if (answer.shieldAction) html += `<div class="answer-label">Защитный ход</div><div class="answer-text">${escapeHtml(answer.shieldAction)}</div>`;
+      break;
+    }
+    case 13: {
+      const signs = Array.isArray(answer.signs) ? answer.signs.map(getRecoverySignName) : [];
+      html += '<div class="answer-label">Заметные признаки восстановления</div>';
+      html += `<div class="answer-text">${signs.length ? signs.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      if (Array.isArray(answer.people)) {
+        answer.people.forEach(person => {
+          if (person.name || person.visibleChange || person.firstSignal) {
+            html += `<div class="answer-label">${escapeHtml(person.name || 'Человек')}</div>`;
+            if (person.visibleChange) html += `<div class="answer-text">${escapeHtml(person.visibleChange)}</div>`;
+            if (person.firstSignal) html += `<div class="answer-text">Мягкий сигнал: ${escapeHtml(person.firstSignal)}</div>`;
+          }
+        });
+      }
+      if (answer.firstStep) html += `<div class="answer-label">Первый бережный шаг</div><div class="answer-text">${escapeHtml(answer.firstStep)}</div>`;
+      break;
+    }
+    case 14: {
+      const pace = answer.pace === 'fast' ? 'Быстрый рывок' : 'Постепенно';
+      html += '<div class="answer-label">Выбранный шаг</div>';
+      html += `<div class="answer-text">${answer.step ? escapeHtml(getNancyStepName(answer.step)) : 'Не выбран'}</div>`;
+      html += '<div class="answer-label">Темп</div>';
+      html += `<div class="answer-text">${escapeHtml(pace)}</div>`;
+      if (answer.microStep) html += `<div class="answer-label">Первый микрошаг</div><div class="answer-text">${escapeHtml(answer.microStep)}</div>`;
+      if (answer.when) html += `<div class="answer-label">Когда сегодня</div><div class="answer-text">${escapeHtml(answer.when)}</div>`;
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Первый шаг зафиксирован</div>';
+      break;
+    }
+    case 15:
+      html += '<div class="answer-label">Люди, которым нужна моя овчарка</div>';
+      if (Array.isArray(answer.people)) {
+        answer.people.forEach(person => {
+          if (person.name || person.action) {
+            const threats = Array.isArray(person.threats) ? person.threats.map(getShepherdThreatName) : [];
+            html += `<div class="answer-text"><strong>${escapeHtml(person.name || 'Человек')}</strong>`;
+            if (threats.length) html += `<br>Защита от: ${threats.map(escapeHtml).join(', ')}`;
+            if (person.support) html += `<br>Способ поддержки: ${escapeHtml(getShepherdSupportName(person.support))}`;
+            if (person.action) html += `<br>Мягкий шаг: ${escapeHtml(person.action)}`;
+            html += '</div>';
+          }
+        });
+      }
+      if (answer.boundary) html += `<div class="answer-label">Граница без давления</div><div class="answer-text">${escapeHtml(answer.boundary)}</div>`;
+      break;
+    case 16: {
+      const awkward = Array.isArray(answer.awkward) ? answer.awkward.map(getBrainStartAwkwardName) : [];
+      html += '<div class="answer-label">Решение на старт</div>';
+      html += `<div class="answer-text">${answer.decision ? escapeHtml(getBrainStartDecisionName(answer.decision, answer.customDecision)) : 'Не выбрано'}</div>`;
+      html += '<div class="answer-label">Горизонт адаптации</div>';
+      html += `<div class="answer-text">${escapeHtml(String(answer.horizon || 60))} дней</div>`;
+      html += '<div class="answer-label">Что может быть неловко</div>';
+      html += `<div class="answer-text">${awkward.length ? awkward.map(escapeHtml).join(', ') : 'Не выбрано'}</div>`;
+      if (answer.support) html += `<div class="answer-label">Мягкость к себе</div><div class="answer-text">${escapeHtml(answer.support)}</div>`;
+      if (answer.nextStep) html += `<div class="answer-label">Первый шаг</div><div class="answer-text">${escapeHtml(answer.nextStep)}</div>`;
+      if (answer.restart) html += `<div class="answer-label">Как начать снова</div><div class="answer-text">${escapeHtml(answer.restart)}</div>`;
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Решение зафиксировано</div>';
+      break;
+    }
+    case 17: {
+      const changes = Array.isArray(answer.changes) ? answer.changes.map(getHealthyRhythmChangeName) : [];
+      html += '<div class="answer-label">Заметные изменения</div>';
+      html += `<div class="answer-text">${changes.length ? changes.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      if (answer.changed) html += `<div class="answer-label">Как я изменился</div><div class="answer-text">${escapeHtml(answer.changed)}</div>`;
+      if (answer.support) html += `<div class="answer-label">Что помогает продолжать</div><div class="answer-text">${escapeHtml(answer.support)}</div>`;
+      if (answer.returnMode) html += `<div class="answer-label">Способ возвращения</div><div class="answer-text">${escapeHtml(getHealthyRhythmReturnName(answer.returnMode))}</div>`;
+      if (answer.returnStep) html += `<div class="answer-label">Первый шаг возвращения</div><div class="answer-text">${escapeHtml(answer.returnStep)}</div>`;
+      break;
+    }
+    case 18: {
+      const habits = Array.isArray(answer.habits) ? answer.habits.map(getAutomaticHabitName) : [];
+      html += '<div class="answer-label">Привычки на автопилоте</div>';
+      html += `<div class="answer-text">${habits.length ? habits.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      if (Array.isArray(answer.ways)) {
+        answer.ways.forEach((way, index) => {
+          if (way.text) {
+            html += `<div class="answer-label">Улучшение ${index + 1} (${way.impact || 3}/5)</div>`;
+            html += `<div class="answer-text">${escapeHtml(way.text)}</div>`;
+          }
+        });
+      }
+      if (answer.returnMode) html += `<div class="answer-label">Способ возвращения</div><div class="answer-text">${escapeHtml(getAutomaticReturnName(answer.returnMode))}</div>`;
+      if (answer.returnPhrase) html += `<div class="answer-label">Фраза возвращения</div><div class="answer-text">${escapeHtml(answer.returnPhrase)}</div>`;
+      break;
+    }
   }
   return html || '<p class="empty-answer">Нет данных</p>';
 }
@@ -215,7 +323,7 @@ function renderWaitingForTomorrow() {
 function renderAllDone() {
   return `<div class="all-done anim-fade-up">
     <span class="trophy"><i class="fa-solid fa-trophy"></i></span>
-    <h2>Первые 10 дней пройдены</h2>
+    <h2>Первые ${DAYS.length} дней пройдены</h2>
     <p>Вы сделали первый шаг к здоровью своего мозга. Продолжайте следовать стратегиям BRIGHT MINDS каждый день.</p>
   </div>`;
 }

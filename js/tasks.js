@@ -13,6 +13,14 @@ function renderTask(day) {
     case 'habits': return renderHabits();
     case 'strategy': return renderStrategy();
     case 'scales': return renderScales();
+    case 'potential': return renderPotential();
+    case 'brainBattle': return renderBrainBattle();
+    case 'inspiration': return renderInspiration();
+    case 'nancyStep': return renderNancyStep();
+    case 'shepherd': return renderShepherd();
+    case 'brainStart': return renderBrainStart();
+    case 'healthyRhythm': return renderHealthyRhythm();
+    case 'automaticPhase': return renderAutomaticPhase();
     default: return '';
   }
 }
@@ -160,6 +168,308 @@ function normalizeScalesAnswer() {
   state.answers.day10.steals = state.answers.day10.steals.slice(0, 3);
   state.answers.day10.strengthens = state.answers.day10.strengthens.slice(0, 3);
   return state.answers.day10;
+}
+
+function normalizePotentialAnswer() {
+  if (!state.answers.day11) state.answers.day11 = { areas: [], improvements: {}, importance: {}, firstStep: '' };
+  const answer = state.answers.day11;
+  const allowedAreaIds = POTENTIAL_AREAS.map(area => area.id);
+  if (!Array.isArray(answer.areas)) answer.areas = [];
+  if (!answer.improvements || typeof answer.improvements !== 'object' || Array.isArray(answer.improvements)) answer.improvements = {};
+  if (!answer.importance || typeof answer.importance !== 'object' || Array.isArray(answer.importance)) answer.importance = {};
+  answer.areas = answer.areas.filter((areaId, index, areas) => allowedAreaIds.includes(areaId) && areas.indexOf(areaId) === index);
+  answer.areas.forEach(areaId => {
+    answer.improvements[areaId] = answer.improvements[areaId] || '';
+    const score = Number(answer.importance[areaId]);
+    answer.importance[areaId] = score >= 1 && score <= 5 ? score : 3;
+  });
+  Object.keys(answer.improvements).forEach(areaId => {
+    if (!answer.areas.includes(areaId)) delete answer.improvements[areaId];
+  });
+  Object.keys(answer.importance).forEach(areaId => {
+    if (!answer.areas.includes(areaId)) delete answer.importance[areaId];
+  });
+  answer.firstStep = answer.firstStep || '';
+  return answer;
+}
+
+function getFilledPotentialCount(answer) {
+  return answer.areas.filter(areaId => answer.improvements[areaId] && answer.improvements[areaId].trim()).length;
+}
+
+function normalizeBrainBattleAnswer() {
+  if (!state.answers.day12) state.answers.day12 = { threats: [], allies: [], focusThreat: '', shieldAction: '' };
+  const answer = state.answers.day12;
+  const allowedThreats = BRAIN_BATTLE_THREATS.map(item => item.id);
+  const allowedAllies = BRAIN_BATTLE_ALLIES.map(item => item.id);
+  if (!Array.isArray(answer.threats)) answer.threats = [];
+  if (!Array.isArray(answer.allies)) answer.allies = [];
+  answer.threats = answer.threats.filter((id, index, ids) => allowedThreats.includes(id) && ids.indexOf(id) === index);
+  answer.allies = answer.allies.filter((id, index, ids) => allowedAllies.includes(id) && ids.indexOf(id) === index);
+  answer.focusThreat = allowedThreats.includes(answer.focusThreat) && answer.threats.includes(answer.focusThreat)
+    ? answer.focusThreat
+    : (answer.threats[0] || '');
+  answer.shieldAction = answer.shieldAction || '';
+  return answer;
+}
+
+function getBrainBattleName(collection, id) {
+  const item = collection.find(entry => entry.id === id);
+  return item ? item.name : id;
+}
+
+function isBrainBattleReady(answer) {
+  return answer.threats.length > 0 && answer.allies.length > 0 && answer.focusThreat && answer.shieldAction.trim();
+}
+
+function createEmptyInspirationPeople() {
+  return Array.from({length:3}, () => ({name:'', visibleChange:'', firstSignal:''}));
+}
+
+function normalizeInspirationAnswer() {
+  if (!state.answers.day13) state.answers.day13 = { signs: [], people: createEmptyInspirationPeople(), firstStep: '' };
+  const answer = state.answers.day13;
+  const allowedSigns = RECOVERY_SIGNS.map(sign => sign.id);
+  if (!Array.isArray(answer.signs)) answer.signs = [];
+  if (!Array.isArray(answer.people)) answer.people = createEmptyInspirationPeople();
+  answer.signs = answer.signs.filter((id, index, ids) => allowedSigns.includes(id) && ids.indexOf(id) === index).slice(0, 3);
+  while (answer.people.length < 3) answer.people.push({name:'', visibleChange:'', firstSignal:''});
+  answer.people = answer.people.slice(0, 3).map(person => ({
+    name: person && person.name ? person.name : '',
+    visibleChange: person && person.visibleChange ? person.visibleChange : '',
+    firstSignal: person && person.firstSignal ? person.firstSignal : ''
+  }));
+  answer.firstStep = answer.firstStep || '';
+  return answer;
+}
+
+function getFilledInspirationCount(answer) {
+  return answer.people.filter(person => person.name.trim() && person.visibleChange.trim() && person.firstSignal.trim()).length;
+}
+
+function isInspirationReady(answer) {
+  return getFilledInspirationCount(answer) >= 2 && answer.signs.length > 0 && answer.firstStep.trim();
+}
+
+function getRecoverySignName(id) {
+  const sign = RECOVERY_SIGNS.find(item => item.id === id);
+  return sign ? sign.name : id;
+}
+
+function normalizeNancyStepAnswer() {
+  if (!state.answers.day14) state.answers.day14 = { step: '', pace: 'gradual', microStep: '', when: '', committed: false };
+  const answer = state.answers.day14;
+  const allowedSteps = NANCY_STEPS.map(step => step.id);
+  if (!allowedSteps.includes(answer.step)) answer.step = '';
+  if (!['fast', 'gradual'].includes(answer.pace)) answer.pace = 'gradual';
+  answer.microStep = answer.microStep || '';
+  answer.when = answer.when || '';
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function getNancyStepName(id) {
+  const step = NANCY_STEPS.find(item => item.id === id);
+  return step ? step.name : id;
+}
+
+function isNancyStepReady(answer) {
+  return Boolean(answer.step && answer.pace && answer.microStep.trim() && answer.when.trim() && answer.committed);
+}
+
+function createEmptyShepherdPeople() {
+  return Array.from({length:4}, () => ({name:'', threats: [], support: '', action: ''}));
+}
+
+function normalizeShepherdAnswer() {
+  if (!state.answers.day15) state.answers.day15 = { people: createEmptyShepherdPeople(), boundary: '' };
+  const answer = state.answers.day15;
+  const allowedThreats = SHEPHERD_THREATS.map(threat => threat.id);
+  const allowedSupport = SHEPHERD_SUPPORT_STYLES.map(style => style.id);
+  if (!Array.isArray(answer.people)) answer.people = createEmptyShepherdPeople();
+  while (answer.people.length < 4) answer.people.push({name:'', threats: [], support: '', action: ''});
+  answer.people = answer.people.slice(0, 4).map(person => {
+    const threats = Array.isArray(person && person.threats) ? person.threats : [];
+    const support = person && allowedSupport.includes(person.support) ? person.support : '';
+    return {
+      name: person && person.name ? person.name : '',
+      threats: threats.filter((id, index, ids) => allowedThreats.includes(id) && ids.indexOf(id) === index),
+      support,
+      action: person && person.action ? person.action : ''
+    };
+  });
+  answer.boundary = answer.boundary || '';
+  return answer;
+}
+
+function getFilledShepherdCount(answer) {
+  return answer.people.filter(person => person.name.trim() && person.threats.length && person.support && person.action.trim()).length;
+}
+
+function isShepherdReady(answer) {
+  return getFilledShepherdCount(answer) >= 2 && answer.boundary.trim();
+}
+
+function getShepherdThreatName(id) {
+  const threat = SHEPHERD_THREATS.find(item => item.id === id);
+  return threat ? threat.name : id;
+}
+
+function getShepherdSupportName(id) {
+  const style = SHEPHERD_SUPPORT_STYLES.find(item => item.id === id);
+  return style ? style.name : id;
+}
+
+function normalizeBrainStartAnswer() {
+  if (!state.answers.day16) {
+    state.answers.day16 = {
+      decision: '',
+      customDecision: '',
+      awkward: [],
+      horizon: 60,
+      support: '',
+      nextStep: '',
+      restart: '',
+      committed: false
+    };
+  }
+  const answer = state.answers.day16;
+  const allowedDecisions = BRAIN_START_DECISIONS.map(item => item.id);
+  const allowedAwkward = BRAIN_START_AWKWARD.map(item => item.id);
+  if (!allowedDecisions.includes(answer.decision)) answer.decision = '';
+  answer.customDecision = answer.customDecision || '';
+  if (!Array.isArray(answer.awkward)) answer.awkward = [];
+  answer.awkward = answer.awkward.filter((id, index, ids) => allowedAwkward.includes(id) && ids.indexOf(id) === index);
+  answer.horizon = [30, 60, 90].includes(Number(answer.horizon)) ? Number(answer.horizon) : 60;
+  answer.support = answer.support || '';
+  answer.nextStep = answer.nextStep || '';
+  answer.restart = answer.restart || '';
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function getBrainStartDecisionName(id, customDecision) {
+  if (id === 'other' && customDecision && customDecision.trim()) return customDecision.trim();
+  const decision = BRAIN_START_DECISIONS.find(item => item.id === id);
+  return decision ? decision.name : id;
+}
+
+function getBrainStartAwkwardName(id) {
+  const item = BRAIN_START_AWKWARD.find(entry => entry.id === id);
+  return item ? item.name : id;
+}
+
+function isBrainStartReady(answer) {
+  const hasDecision = answer.decision && (answer.decision !== 'other' || answer.customDecision.trim());
+  return Boolean(
+    hasDecision &&
+    answer.awkward.length &&
+    answer.support.trim() &&
+    answer.nextStep.trim() &&
+    answer.restart.trim() &&
+    answer.committed
+  );
+}
+
+function normalizeHealthyRhythmAnswer() {
+  if (!state.answers.day17) {
+    state.answers.day17 = {
+      changes: [],
+      changed: '',
+      support: '',
+      returnMode: '',
+      returnStep: ''
+    };
+  }
+  const answer = state.answers.day17;
+  const allowedChanges = HEALTHY_RHYTHM_CHANGES.map(item => item.id);
+  const allowedReturns = HEALTHY_RHYTHM_RETURNS.map(item => item.id);
+  if (!Array.isArray(answer.changes)) answer.changes = [];
+  answer.changes = answer.changes
+    .filter((id, index, ids) => allowedChanges.includes(id) && ids.indexOf(id) === index)
+    .slice(0, 5);
+  answer.changed = answer.changed || '';
+  answer.support = answer.support || '';
+  answer.returnMode = allowedReturns.includes(answer.returnMode) ? answer.returnMode : '';
+  answer.returnStep = answer.returnStep || '';
+  return answer;
+}
+
+function getHealthyRhythmChangeName(id) {
+  const item = HEALTHY_RHYTHM_CHANGES.find(entry => entry.id === id);
+  return item ? item.name : id;
+}
+
+function getHealthyRhythmReturnName(id) {
+  const item = HEALTHY_RHYTHM_RETURNS.find(entry => entry.id === id);
+  return item ? item.name : id;
+}
+
+function isHealthyRhythmReady(answer) {
+  return Boolean(
+    answer.changes.length >= 2 &&
+    answer.changed.trim() &&
+    answer.support.trim() &&
+    answer.returnMode &&
+    answer.returnStep.trim()
+  );
+}
+
+function createEmptyAutomaticWays() {
+  return Array.from({length:3}, () => ({text:'', impact:3}));
+}
+
+function normalizeAutomaticPhaseAnswer() {
+  if (!state.answers.day18) {
+    state.answers.day18 = {
+      habits: [],
+      ways: createEmptyAutomaticWays(),
+      returnMode: '',
+      returnPhrase: ''
+    };
+  }
+  const answer = state.answers.day18;
+  const allowedHabits = AUTOMATIC_HABITS.map(item => item.id);
+  const allowedReturns = AUTOMATIC_RETURNS.map(item => item.id);
+  if (!Array.isArray(answer.habits)) answer.habits = [];
+  answer.habits = answer.habits
+    .filter((id, index, ids) => allowedHabits.includes(id) && ids.indexOf(id) === index)
+    .slice(0, 6);
+  if (!Array.isArray(answer.ways)) answer.ways = createEmptyAutomaticWays();
+  while (answer.ways.length < 3) answer.ways.push({text:'', impact:3});
+  answer.ways = answer.ways.slice(0, 3).map(item => {
+    const impact = Number(item && item.impact);
+    return {
+      text: item && item.text ? item.text : '',
+      impact: impact >= 1 && impact <= 5 ? impact : 3
+    };
+  });
+  answer.returnMode = allowedReturns.includes(answer.returnMode) ? answer.returnMode : '';
+  answer.returnPhrase = answer.returnPhrase || '';
+  return answer;
+}
+
+function getAutomaticHabitName(id) {
+  const item = AUTOMATIC_HABITS.find(entry => entry.id === id);
+  return item ? item.name : id;
+}
+
+function getAutomaticReturnName(id) {
+  const item = AUTOMATIC_RETURNS.find(entry => entry.id === id);
+  return item ? item.name : id;
+}
+
+function getFilledAutomaticWaysCount(answer) {
+  return answer.ways.filter(item => item.text.trim()).length;
+}
+
+function isAutomaticPhaseReady(answer) {
+  return Boolean(
+    answer.habits.length >= 3 &&
+    getFilledAutomaticWaysCount(answer) === 3 &&
+    answer.returnMode &&
+    answer.returnPhrase.trim()
+  );
 }
 
 /* --- День 1: Конверты --- */
@@ -505,6 +815,408 @@ function renderScales() {
   return html;
 }
 
+/* --- День 11: Потенциал --- */
+function renderPotential() {
+  const answer = normalizePotentialAnswer();
+  const filledCount = getFilledPotentialCount(answer);
+  let html = '<div class="potential-task" style="margin-top:12px">';
+  html += `<div class="potential-chain" aria-label="Прогресс освобождения потенциала">
+    ${[0,1,2,3,4].map(index => `<span class="chain-link ${index < filledCount ? 'open' : ''}"><i class="fa-solid ${index < filledCount ? 'fa-link-slash' : 'fa-link'}"></i></span>`).join('')}
+  </div>`;
+  html += `<div class="potential-progress"><strong id="potentialFilled">${filledCount}</strong> сфер описано. Минимум для итогового шага — 3.</div>`;
+  html += '<div class="potential-picker"><div class="tags-wrap">';
+  POTENTIAL_AREAS.forEach(area => {
+    html += `<button type="button" class="potential-tag ${answer.areas.includes(area.id) ? 'selected' : ''}" data-potential-area="${area.id}">
+      <i class="fa-solid ${area.icon}"></i><span>${area.name}</span>
+    </button>`;
+  });
+  html += '</div></div>';
+  html += '<div class="potential-cards">';
+  if (!answer.areas.length) {
+    html += '<div class="empty-hint">Выберите сферы, где более здоровый мозг мог бы дать вам больше свободы и эффективности.</div>';
+  } else {
+    answer.areas.forEach(areaId => {
+      const area = POTENTIAL_AREAS.find(item => item.id === areaId);
+      const value = answer.improvements[areaId] || '';
+      const score = answer.importance[areaId] || 3;
+      html += `<div class="potential-card" data-potential-card="${area.id}">
+        <div class="potential-card-header">
+          <span><i class="fa-solid ${area.icon}"></i></span>
+          <strong>${area.name}</strong>
+        </div>
+        <textarea class="input-field potential-note" data-potential-note="${area.id}" placeholder="Что станет легче, лучше или эффективнее?">${escapeHtml(value)}</textarea>
+        <div class="potential-importance">
+          <label>Насколько это важно?</label>
+          <div class="slider-row">
+            <input type="range" min="1" max="5" value="${score}" data-potential-score="${area.id}">
+            <div class="slider-val" data-potential-score-val="${area.id}">${score}</div>
+          </div>
+        </div>
+      </div>`;
+    });
+  }
+  html += '</div>';
+  html += `<div class="potential-result ${filledCount >= 3 ? 'show' : ''}" id="potentialResult">
+    <strong>Более здоровый мозг — это больше свободы.</strong>
+    <span>Не только меньше проблем, но и больше способности действовать, выбирать и раскрывать потенциал.</span>
+    <textarea class="input-field" id="potentialFirstStep" placeholder="Первый маленький шаг к этому потенциалу...">${escapeHtml(answer.firstStep)}</textarea>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 12: Поле влияний --- */
+function renderBrainBattle() {
+  const answer = normalizeBrainBattleAnswer();
+  const threatPower = Math.min(1, answer.threats.length / 4).toFixed(2);
+  const allyPower = Math.min(1, answer.allies.length / 4).toFixed(2);
+  const canPlan = answer.threats.length > 0 && answer.allies.length > 0;
+  let html = `<div class="brain-battle" style="--threat-power:${threatPower};--ally-power:${allyPower};margin-top:12px">`;
+  html += `<div class="battle-map" aria-label="Карта влияний">
+    <div class="battle-pulse threat-pulse"></div>
+    <div class="battle-pulse ally-pulse"></div>
+    <div class="battle-brain"><i class="fa-solid fa-brain"></i></div>
+    <div class="battle-count threat-count"><strong>${answer.threats.length}</strong><span>атакуют</span></div>
+    <div class="battle-count ally-count"><strong>${answer.allies.length}</strong><span>защищают</span></div>
+  </div>`;
+  html += '<div class="battle-columns">';
+  html += '<div class="battle-panel threats"><h4><i class="fa-solid fa-triangle-exclamation"></i> Атакуют мозг</h4><div class="battle-chip-wrap">';
+  BRAIN_BATTLE_THREATS.forEach(item => {
+    html += `<button type="button" class="battle-chip threat ${answer.threats.includes(item.id) ? 'selected' : ''}" data-battle-threat="${item.id}">
+      <i class="fa-solid ${item.icon}"></i><span>${item.name}</span>
+    </button>`;
+  });
+  html += '</div></div>';
+  html += '<div class="battle-panel allies"><h4><i class="fa-solid fa-shield-halved"></i> Защищают мозг</h4><div class="battle-chip-wrap">';
+  BRAIN_BATTLE_ALLIES.forEach(item => {
+    html += `<button type="button" class="battle-chip ally ${answer.allies.includes(item.id) ? 'selected' : ''}" data-battle-ally="${item.id}">
+      <i class="fa-solid ${item.icon}"></i><span>${item.name}</span>
+    </button>`;
+  });
+  html += '</div></div></div>';
+  html += `<div class="battle-plan ${canPlan ? 'show' : ''}" id="brainBattlePlan">
+    <strong>Мой ход воина мозга</strong>
+    <label for="battleFocus">Главная атака на сегодня</label>
+    <select class="input-field" id="battleFocus" ${canPlan ? '' : 'disabled'}>
+      ${answer.threats.map(id => `<option value="${id}" ${answer.focusThreat === id ? 'selected' : ''}>${escapeHtml(getBrainBattleName(BRAIN_BATTLE_THREATS, id))}</option>`).join('')}
+    </select>
+    <textarea class="input-field" id="battleShieldAction" placeholder="Как я защищу мозг от этого влияния?">${escapeHtml(answer.shieldAction)}</textarea>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 13: Цепочка вдохновения --- */
+function renderInspiration() {
+  const answer = normalizeInspirationAnswer();
+  const filledCount = getFilledInspirationCount(answer);
+  let html = `<div class="inspiration-task" style="margin-top:12px">`;
+  html += `<div class="inspiration-map" aria-label="Цепочка вдохновения">
+    <div class="inspiration-center"><i class="fa-solid fa-seedling"></i><span>Моё настоящее<br>выздоровление</span></div>
+    ${[0,1,2].map(index => `<div class="inspiration-ray ray-${index + 1} ${index < filledCount ? 'active' : ''}">
+      <span>${index + 1}</span>
+    </div>`).join('')}
+  </div>`;
+  html += `<div class="inspiration-progress"><strong id="inspirationFilled">${filledCount}</strong> человека описано. Минимум для завершения — 2.</div>`;
+  html += '<div class="inspiration-signs"><div class="answer-label">Что во мне может стать заметным примером?</div><div class="tags-wrap">';
+  RECOVERY_SIGNS.forEach(sign => {
+    html += `<button type="button" class="inspiration-sign ${answer.signs.includes(sign.id) ? 'selected' : ''}" data-recovery-sign="${sign.id}">
+      <i class="fa-solid ${sign.icon}"></i><span>${sign.name}</span>
+    </button>`;
+  });
+  html += '</div></div>';
+  html += '<div class="inspiration-people">';
+  answer.people.forEach((person, index) => {
+    const complete = person.name.trim() && person.visibleChange.trim() && person.firstSignal.trim();
+    html += `<div class="inspiration-card ${complete ? 'complete' : ''}">
+      <div class="inspiration-card-head">
+        <span>${index + 1}</span>
+        <strong>${index < 2 ? 'Человек, которого может вдохновить мой пример' : 'Ещё один человек, если он приходит на ум'}</strong>
+      </div>
+      <input class="input-field inspiration-name" data-inspiration-idx="${index}" placeholder="Кто это?" value="${escapeHtml(person.name)}">
+      <textarea class="input-field inspiration-change" data-inspiration-change="${index}" placeholder="Что именно в моём восстановлении может его/её вдохновить?">${escapeHtml(person.visibleChange)}</textarea>
+      <input class="input-field inspiration-signal" data-inspiration-signal="${index}" placeholder="Какой мягкий первый сигнал я могу подать?" value="${escapeHtml(person.firstSignal)}">
+    </div>`;
+  });
+  html += '</div>';
+  html += `<div class="inspiration-result ${filledCount >= 2 ? 'show' : ''}" id="inspirationResult">
+    <strong>Выздоровление одного человека может стать разрешением для другого начать свой путь.</strong>
+    <textarea class="input-field" id="inspirationFirstStep" placeholder="С чего я начну без давления и проповедей?">${escapeHtml(answer.firstStep)}</textarea>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 14: Лестница Нэнси --- */
+function renderNancyStep() {
+  const answer = normalizeNancyStepAnswer();
+  const selectedIndex = NANCY_STEPS.findIndex(step => step.id === answer.step);
+  const selectedStep = NANCY_STEPS[selectedIndex];
+  let html = `<div class="nancy-task" style="margin-top:12px">`;
+  html += '<div class="nancy-stairs" aria-label="Лестница маленьких шагов Нэнси">';
+  NANCY_STEPS.forEach((step, index) => {
+    const isSelected = answer.step === step.id;
+    const isPassed = selectedIndex >= 0 && index < selectedIndex;
+    html += `<div class="nancy-stair ${isSelected ? 'selected' : ''} ${isPassed ? 'passed' : ''}" style="--stair-height:${54 + index * 8}px">
+      <span class="nancy-stair-icon"><i class="fa-solid ${step.icon}"></i></span>
+      <span>${step.name}</span>
+    </div>`;
+  });
+  html += '</div>';
+  html += `<div class="nancy-progress">${selectedStep ? `Выбрана ступень: <strong>${escapeHtml(selectedStep.name)}</strong>` : 'Выберите одну ступень, с которой реально начать сегодня.'}</div>`;
+  html += '<div class="nancy-step-grid">';
+  NANCY_STEPS.forEach(step => {
+    html += `<button type="button" class="nancy-step-card ${answer.step === step.id ? 'selected' : ''}" data-nancy-step="${step.id}">
+      <span><i class="fa-solid ${step.icon}"></i></span>
+      <strong>${step.name}</strong>
+      <em>${step.desc}</em>
+    </button>`;
+  });
+  html += '</div>';
+  html += `<div class="nancy-plan ${answer.step ? 'show' : ''}" id="nancyPlan">
+    <div class="answer-label">Какой темп даст мне больше шансов?</div>
+    <div class="pace-toggle" role="group" aria-label="Темп движения">
+      <button type="button" class="${answer.pace === 'fast' ? 'selected' : ''}" data-nancy-pace="fast"><i class="fa-solid fa-bolt"></i> Быстрый рывок</button>
+      <button type="button" class="${answer.pace === 'gradual' ? 'selected' : ''}" data-nancy-pace="gradual"><i class="fa-solid fa-shoe-prints"></i> Постепенно</button>
+    </div>
+    <textarea class="input-field" id="nancyMicroStep" placeholder="Мой первый микрошаг сегодня...">${escapeHtml(answer.microStep)}</textarea>
+    <input class="input-field" id="nancyWhen" placeholder="Когда именно сегодня?" value="${escapeHtml(answer.when)}">
+    <button class="btn btn-secondary nancy-commit" id="btnNancyCommit" ${answer.step && answer.pace && answer.microStep.trim() && answer.when.trim() ? '' : 'disabled'}>
+      <i class="fa-solid fa-shoe-prints"></i> Поставить первый шаг
+    </button>
+  </div>`;
+  html += `<div class="nancy-result ${answer.committed ? 'show' : ''}" id="nancyResult">
+    <strong>Первый шаг поставлен.</strong>
+    <span>Большие изменения начинаются не с идеального плана, а с первого повторяемого шага.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 15: Овчарка для близких --- */
+function renderShepherd() {
+  const answer = normalizeShepherdAnswer();
+  const filledCount = getFilledShepherdCount(answer);
+  let html = `<div class="shepherd-task" style="margin-top:12px">`;
+  html += `<div class="shepherd-role-map" aria-label="Моя роль сегодня">
+    <div class="shepherd-role muted"><i class="fa-solid fa-triangle-exclamation"></i><span>Волк</span></div>
+    <div class="shepherd-role muted"><i class="fa-solid fa-user-group"></i><span>Овца</span></div>
+    <div class="shepherd-role active"><i class="fa-solid fa-shield-halved"></i><span>Овчарка</span></div>
+  </div>`;
+  html += `<div class="shepherd-progress">
+    <div class="shepherd-shields" aria-label="Прогресс карты защиты">
+      ${[0,1,2,3].map(index => `<span class="${index < filledCount ? 'active' : ''}"><i class="fa-solid fa-shield-halved"></i></span>`).join('')}
+    </div>
+    <p><strong id="shepherdFilled">${filledCount}</strong> человека описано. Минимум для завершения — 2.</p>
+  </div>`;
+  html += '<div class="shepherd-people">';
+  answer.people.forEach((person, index) => {
+    const complete = person.name.trim() && person.threats.length && person.support && person.action.trim();
+    html += `<div class="shepherd-card ${complete ? 'complete' : ''}">
+      <div class="shepherd-card-head">
+        <span>${index + 1}</span>
+        <strong>${index < 2 ? 'Человек, которому нужна моя защита' : 'Ещё один человек, если он приходит на ум'}</strong>
+      </div>
+      <input class="input-field shepherd-name" data-shepherd-idx="${index}" placeholder="Кому нужна моя защита?" value="${escapeHtml(person.name)}">
+      <div class="answer-label">От чего я хочу его/её защитить?</div>
+      <div class="shepherd-threats tags-wrap">
+        ${SHEPHERD_THREATS.map(threat => `<button type="button" class="shepherd-chip threat ${person.threats.includes(threat.id) ? 'selected' : ''}" data-shepherd-threat="${threat.id}" data-shepherd-threat-idx="${index}">
+          <i class="fa-solid ${threat.icon}"></i><span>${threat.name}</span>
+        </button>`).join('')}
+      </div>
+      <div class="answer-label">Как я поддержу?</div>
+      <div class="shepherd-support">
+        ${SHEPHERD_SUPPORT_STYLES.map(style => `<button type="button" class="${person.support === style.id ? 'selected' : ''}" data-shepherd-support="${style.id}" data-shepherd-support-idx="${index}">
+          <i class="fa-solid ${style.icon}"></i><span>${style.name}</span>
+        </button>`).join('')}
+      </div>
+      <textarea class="input-field shepherd-action" data-shepherd-action="${index}" placeholder="Один мягкий защитный шаг...">${escapeHtml(person.action)}</textarea>
+    </div>`;
+  });
+  html += '</div>';
+  html += `<div class="shepherd-result ${filledCount >= 2 ? 'show' : ''}" id="shepherdResult">
+    <strong>Быть овчаркой — значит защищать тех, кого любишь, не нападая и не управляя ими.</strong>
+    <textarea class="input-field" id="shepherdBoundary" placeholder="Моя граница: как я помогу без давления?">${escapeHtml(answer.boundary)}</textarea>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 16: Неловкий старт --- */
+function renderBrainStart() {
+  const answer = normalizeBrainStartAnswer();
+  const hasDecision = Boolean(answer.decision);
+  const canCommit = answer.decision &&
+    (answer.decision !== 'other' || answer.customDecision.trim()) &&
+    answer.awkward.length &&
+    answer.support.trim() &&
+    answer.nextStep.trim() &&
+    answer.restart.trim();
+  const horizonFill = answer.horizon === 30 ? 33 : answer.horizon === 60 ? 66 : 100;
+
+  let html = `<div class="brain-start-task" style="--horizon-fill:${horizonFill}%;margin-top:12px">`;
+  html += `<div class="brain-start-timeline" aria-label="Горизонт адаптации">
+    <div class="timeline-line"></div>
+    ${[30, 60, 90].map(days => `<button type="button" class="timeline-step ${answer.horizon === days ? 'selected' : ''}" data-start-horizon="${days}">
+      <strong>${days}</strong><span>дней</span>
+    </button>`).join('')}
+  </div>`;
+  html += '<div class="brain-start-note"><i class="fa-solid fa-seedling"></i><span>Сначала неловко — это не провал, это мозг строит новые пути.</span></div>';
+
+  html += '<div class="answer-label">Одно решение ради здоровья мозга</div>';
+  html += '<div class="brain-start-decisions">';
+  BRAIN_START_DECISIONS.forEach(decision => {
+    html += `<button type="button" class="brain-start-card ${answer.decision === decision.id ? 'selected' : ''}" data-start-decision="${decision.id}">
+      <span><i class="fa-solid ${decision.icon}"></i></span>
+      <strong>${decision.name}</strong>
+      <em>${decision.desc}</em>
+    </button>`;
+  });
+  html += '</div>';
+
+  html += `<div class="brain-start-plan ${hasDecision ? 'show' : ''}" id="brainStartPlan">
+    <input class="input-field ${answer.decision === 'other' ? 'show' : ''}" id="brainStartCustom" placeholder="Сформулируйте своё одно решение..." value="${escapeHtml(answer.customDecision)}">
+    <div class="answer-label">Что может быть неловко в начале?</div>
+    <div class="brain-start-awkward tags-wrap">
+      ${BRAIN_START_AWKWARD.map(item => `<button type="button" class="brain-start-chip ${answer.awkward.includes(item.id) ? 'selected' : ''}" data-start-awkward="${item.id}">
+        <i class="fa-solid ${item.icon}"></i><span>${item.name}</span>
+      </button>`).join('')}
+    </div>
+    <textarea class="input-field" id="brainStartSupport" placeholder="Как я буду мягче к себе, когда будет трудно?">${escapeHtml(answer.support)}</textarea>
+    <textarea class="input-field" id="brainStartNextStep" placeholder="Первый маленький шаг в ближайшие 24 часа...">${escapeHtml(answer.nextStep)}</textarea>
+    <input class="input-field" id="brainStartRestart" placeholder="Если я ошибусь, я начну снова с..." value="${escapeHtml(answer.restart)}">
+    <button class="btn btn-secondary brain-start-commit" id="btnBrainStartCommit" ${canCommit ? '' : 'disabled'}>
+      <i class="fa-solid fa-check"></i> Зафиксировать решение
+    </button>
+  </div>`;
+  html += `<div class="brain-start-result ${answer.committed ? 'show' : ''}" id="brainStartResult">
+    <strong>Моё решение принято.</strong>
+    <span>Ошибки ожидаемы, настойчивость важнее идеального старта.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 17: Здоровый ритм --- */
+function renderHealthyRhythm() {
+  const answer = normalizeHealthyRhythmAnswer();
+  const canAnswerQuestions = answer.changes.length >= 2;
+  const rhythmFill = Math.min(100, Math.max(22, answer.changes.length * 18 + (answer.changed.trim() ? 12 : 0) + (answer.support.trim() ? 12 : 0)));
+
+  let html = `<div class="healthy-rhythm-task" style="--rhythm-fill:${rhythmFill}%;margin-top:12px">`;
+  html += `<div class="rhythm-timeline" aria-label="Линия здорового ритма">
+    <div class="rhythm-line"></div>
+    <div class="rhythm-stage">
+      <span>1–3</span>
+      <strong>начало</strong>
+    </div>
+    <div class="rhythm-stage active">
+      <span>2–6</span>
+      <strong>ритм</strong>
+    </div>
+    <div class="rhythm-stage">
+      <span>∞</span>
+      <strong>образ жизни</strong>
+    </div>
+  </div>`;
+  html += `<div class="rhythm-wave" aria-label="Волна ритма">
+    ${[0,1,2,3,4].map(index => `<span class="${index < answer.changes.length ? 'active' : ''}" style="--wave-delay:${index * 0.08}s"></span>`).join('')}
+  </div>`;
+  html += '<div class="answer-label">Что уже изменилось с начала программы?</div>';
+  html += '<div class="rhythm-changes tags-wrap">';
+  HEALTHY_RHYTHM_CHANGES.forEach(change => {
+    html += `<button type="button" class="rhythm-chip ${answer.changes.includes(change.id) ? 'selected' : ''}" data-rhythm-change="${change.id}">
+      <i class="fa-solid ${change.icon}"></i><span>${change.name}</span>
+    </button>`;
+  });
+  html += '</div>';
+  html += `<div class="rhythm-progress"><strong id="rhythmChangeCount">${answer.changes.length}</strong> изменения выбрано. Для завершения нужно минимум 2.</div>`;
+  html += `<div class="rhythm-questions ${canAnswerQuestions ? 'show' : ''}" id="rhythmQuestions">
+    <textarea class="input-field" id="healthyRhythmChanged" placeholder="Как я изменился с тех пор, как начал программу, полезную для мозга?">${escapeHtml(answer.changed)}</textarea>
+    <textarea class="input-field" id="healthyRhythmSupport" placeholder="Что помогает мне продолжать?">${escapeHtml(answer.support)}</textarea>
+  </div>`;
+  html += `<div class="rhythm-return ${canAnswerQuestions ? 'show' : ''}" id="rhythmReturn">
+    <div class="answer-label">Если будет плохой день</div>
+    <div class="rhythm-return-options">
+      ${HEALTHY_RHYTHM_RETURNS.map(item => `<button type="button" class="${answer.returnMode === item.id ? 'selected' : ''}" data-rhythm-return="${item.id}">
+        <i class="fa-solid ${item.icon}"></i><span>${item.name}</span>
+      </button>`).join('')}
+    </div>
+    <input class="input-field" id="healthyRhythmReturnStep" placeholder="Мой первый шаг возвращения..." value="${escapeHtml(answer.returnStep)}">
+  </div>`;
+  html += `<div class="rhythm-result ${isHealthyRhythmReady(answer) ? 'show' : ''}" id="healthyRhythmResult">
+    <strong>Я нахожу свой ритм.</strong>
+    <span>Ошибки становятся реже, а возвращение — быстрее.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 18: Автоматическая фаза --- */
+function renderAutomaticPhase() {
+  const answer = normalizeAutomaticPhaseAnswer();
+  const canFillWays = answer.habits.length >= 3;
+  const filledWays = getFilledAutomaticWaysCount(answer);
+  const pilotFill = Math.min(100, Math.max(18, answer.habits.length * 11 + filledWays * 16 + (answer.returnMode ? 10 : 0)));
+
+  let html = `<div class="automatic-task" style="--pilot-fill:${pilotFill}%;margin-top:12px">`;
+  html += `<div class="automatic-timeline" aria-label="Автоматическая фаза">
+    <div class="automatic-line"></div>
+    ${[6, 9, 12].map(month => `<div class="automatic-stage ${month === 9 ? 'active' : ''}">
+      <span>${month}</span><strong>мес.</strong>
+    </div>`).join('')}
+  </div>`;
+  html += `<div class="automatic-nature" aria-label="Вторая натура">
+    <div><i class="fa-solid fa-infinity"></i><span>Вторая натура</span></div>
+    <div class="automatic-dots">
+      ${[0,1,2].map(index => `<span class="${index < Math.min(3, answer.habits.length) ? 'active' : ''}"></span>`).join('')}
+    </div>
+  </div>`;
+
+  html += '<div class="answer-label">Что стало бы естественным для меня?</div>';
+  html += '<div class="automatic-habits tags-wrap">';
+  AUTOMATIC_HABITS.forEach(habit => {
+    html += `<button type="button" class="automatic-chip ${answer.habits.includes(habit.id) ? 'selected' : ''}" data-auto-habit="${habit.id}">
+      <i class="fa-solid ${habit.icon}"></i><span>${habit.name}</span>
+    </button>`;
+  });
+  html += '</div>';
+  html += `<div class="automatic-progress"><strong id="automaticHabitCount">${answer.habits.length}</strong> привычки выбрано. Для завершения нужно минимум 3.</div>`;
+
+  html += `<div class="automatic-ways ${canFillWays ? 'show' : ''}" id="automaticWays">
+    ${answer.ways.map((way, index) => `<div class="automatic-way-card ${way.text.trim() ? 'complete' : ''}">
+      <div class="automatic-way-head">
+        <span>${index + 1}</span>
+        <strong>Способ, которым моя жизнь станет лучше</strong>
+      </div>
+      <textarea class="input-field automatic-way-text" data-auto-way="${index}" placeholder="Например: больше энергии к вечеру, меньше внутренней борьбы, больше уверенности...">${escapeHtml(way.text)}</textarea>
+      <div class="automatic-impact">
+        <label>Насколько это изменит мой обычный день?</label>
+        <div class="slider-row">
+          <input type="range" min="1" max="5" value="${way.impact}" data-auto-impact="${index}">
+          <div class="slider-val" data-auto-impact-val="${index}">${way.impact}</div>
+        </div>
+      </div>
+    </div>`).join('')}
+  </div>`;
+
+  html += `<div class="automatic-return ${canFillWays ? 'show' : ''}" id="automaticReturn">
+    <div class="answer-label">Если привычка прервётся</div>
+    <div class="automatic-return-options">
+      ${AUTOMATIC_RETURNS.map(item => `<button type="button" class="${answer.returnMode === item.id ? 'selected' : ''}" data-auto-return="${item.id}">
+        <i class="fa-solid ${item.icon}"></i><span>${item.name}</span>
+      </button>`).join('')}
+    </div>
+    <input class="input-field" id="automaticReturnPhrase" placeholder="Моя фраза возвращения..." value="${escapeHtml(answer.returnPhrase)}">
+  </div>`;
+  html += `<div class="automatic-result ${isAutomaticPhaseReady(answer) ? 'show' : ''}" id="automaticResult">
+    <strong>Автопилот настроен.</strong>
+    <span>Я строю не идеальную неделю, а образ жизни, к которому возвращаюсь автоматически.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
 /* =========================================
    ИНИЦИАЛИЗАЦИЯ ЗАДАНИЙ (ПРИВЯЗКА СОБЫТИЙ)
    ========================================= */
@@ -554,6 +1266,14 @@ function initDayTask(dayId, mode) {
       case 'habits': initHabits(); break;
       case 'strategy': initStrategy(); break;
       case 'scales': initScales(dayId); break;
+      case 'potential': initPotential(); break;
+      case 'brainBattle': initBrainBattle(); break;
+      case 'inspiration': initInspiration(); break;
+      case 'nancyStep': initNancyStep(); break;
+      case 'shepherd': initShepherd(); break;
+      case 'brainStart': initBrainStart(); break;
+      case 'healthyRhythm': initHealthyRhythm(); break;
+      case 'automaticPhase': initAutomaticPhase(); break;
     }
   }
 }
@@ -962,4 +1682,615 @@ function initScales(dayId) {
   document.querySelectorAll('.scale-strengthen').forEach(input => {
     input.addEventListener('input', e => { state.answers.day10.strengthens[+e.target.dataset.idx] = e.target.value; saveState(); updateScales(); });
   });
+}
+
+function initPotential() {
+  normalizePotentialAnswer();
+  function updatePotentialProgress() {
+    const answer = state.answers.day11;
+    const filledCount = getFilledPotentialCount(answer);
+    document.querySelectorAll('.chain-link').forEach((link, index) => {
+      const isOpen = index < filledCount;
+      link.classList.toggle('open', isOpen);
+      const icon = link.querySelector('i');
+      if (icon) icon.className = `fa-solid ${isOpen ? 'fa-link-slash' : 'fa-link'}`;
+    });
+    const filled = document.getElementById('potentialFilled');
+    if (filled) filled.textContent = filledCount;
+    const result = document.getElementById('potentialResult');
+    if (result) result.classList.toggle('show', filledCount >= 3);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = filledCount < 3;
+  }
+
+  document.querySelectorAll('[data-potential-area]').forEach(button => {
+    button.addEventListener('click', () => {
+      const areaId = button.dataset.potentialArea;
+      const index = state.answers.day11.areas.indexOf(areaId);
+      if (index >= 0) {
+        state.answers.day11.areas.splice(index, 1);
+        delete state.answers.day11.improvements[areaId];
+        delete state.answers.day11.importance[areaId];
+      } else {
+        state.answers.day11.areas.push(areaId);
+        state.answers.day11.improvements[areaId] = '';
+        state.answers.day11.importance[areaId] = 3;
+      }
+      saveState();
+      render();
+    });
+  });
+  document.querySelectorAll('[data-potential-note]').forEach(textarea => {
+    textarea.addEventListener('input', e => {
+      state.answers.day11.improvements[e.target.dataset.potentialNote] = e.target.value;
+      saveState();
+      updatePotentialProgress();
+    });
+  });
+  document.querySelectorAll('[data-potential-score]').forEach(slider => {
+    slider.addEventListener('input', e => {
+      const areaId = e.target.dataset.potentialScore;
+      state.answers.day11.importance[areaId] = Number(e.target.value);
+      const value = document.querySelector(`[data-potential-score-val="${areaId}"]`);
+      if (value) value.textContent = e.target.value;
+      saveState();
+    });
+  });
+  const firstStep = document.getElementById('potentialFirstStep');
+  if (firstStep) firstStep.addEventListener('input', e => {
+    state.answers.day11.firstStep = e.target.value;
+    saveState();
+  });
+  updatePotentialProgress();
+}
+
+function initBrainBattle() {
+  normalizeBrainBattleAnswer();
+  function updateBattleCompleteButton() {
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isBrainBattleReady(state.answers.day12);
+  }
+
+  document.querySelectorAll('[data-battle-threat]').forEach(button => {
+    button.addEventListener('click', () => {
+      const threatId = button.dataset.battleThreat;
+      const index = state.answers.day12.threats.indexOf(threatId);
+      if (index >= 0) {
+        state.answers.day12.threats.splice(index, 1);
+        if (state.answers.day12.focusThreat === threatId) state.answers.day12.focusThreat = state.answers.day12.threats[0] || '';
+      } else {
+        state.answers.day12.threats.push(threatId);
+        if (!state.answers.day12.focusThreat) state.answers.day12.focusThreat = threatId;
+      }
+      saveState();
+      render();
+    });
+  });
+  document.querySelectorAll('[data-battle-ally]').forEach(button => {
+    button.addEventListener('click', () => {
+      const allyId = button.dataset.battleAlly;
+      const index = state.answers.day12.allies.indexOf(allyId);
+      if (index >= 0) state.answers.day12.allies.splice(index, 1);
+      else state.answers.day12.allies.push(allyId);
+      saveState();
+      render();
+    });
+  });
+  const focus = document.getElementById('battleFocus');
+  if (focus) focus.addEventListener('change', e => {
+    state.answers.day12.focusThreat = e.target.value;
+    saveState();
+    updateBattleCompleteButton();
+  });
+  const shieldAction = document.getElementById('battleShieldAction');
+  if (shieldAction) shieldAction.addEventListener('input', e => {
+    state.answers.day12.shieldAction = e.target.value;
+    saveState();
+    updateBattleCompleteButton();
+  });
+  updateBattleCompleteButton();
+}
+
+function initInspiration() {
+  normalizeInspirationAnswer();
+  function updateInspirationProgress() {
+    const answer = state.answers.day13;
+    const filledCount = getFilledInspirationCount(answer);
+    document.querySelectorAll('.inspiration-ray').forEach((ray, index) => {
+      ray.classList.toggle('active', index < filledCount);
+    });
+    document.querySelectorAll('.inspiration-card').forEach((card, index) => {
+      const person = answer.people[index];
+      card.classList.toggle('complete', Boolean(person && person.name.trim() && person.visibleChange.trim() && person.firstSignal.trim()));
+    });
+    const filled = document.getElementById('inspirationFilled');
+    if (filled) filled.textContent = filledCount;
+    const result = document.getElementById('inspirationResult');
+    if (result) result.classList.toggle('show', filledCount >= 2);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isInspirationReady(answer);
+  }
+
+  document.querySelectorAll('[data-recovery-sign]').forEach(button => {
+    button.addEventListener('click', () => {
+      const signId = button.dataset.recoverySign;
+      const index = state.answers.day13.signs.indexOf(signId);
+      if (index >= 0) {
+        state.answers.day13.signs.splice(index, 1);
+      } else if (state.answers.day13.signs.length < 3) {
+        state.answers.day13.signs.push(signId);
+      } else {
+        showToast('Выберите до трёх заметных признаков', 'info');
+        return;
+      }
+      button.classList.toggle('selected', state.answers.day13.signs.includes(signId));
+      saveState();
+      updateInspirationProgress();
+    });
+  });
+  document.querySelectorAll('.inspiration-name').forEach(input => {
+    input.addEventListener('input', e => {
+      state.answers.day13.people[+e.target.dataset.inspirationIdx].name = e.target.value;
+      saveState();
+      updateInspirationProgress();
+    });
+  });
+  document.querySelectorAll('.inspiration-change').forEach(textarea => {
+    textarea.addEventListener('input', e => {
+      state.answers.day13.people[+e.target.dataset.inspirationChange].visibleChange = e.target.value;
+      saveState();
+      updateInspirationProgress();
+    });
+  });
+  document.querySelectorAll('.inspiration-signal').forEach(input => {
+    input.addEventListener('input', e => {
+      state.answers.day13.people[+e.target.dataset.inspirationSignal].firstSignal = e.target.value;
+      saveState();
+      updateInspirationProgress();
+    });
+  });
+  const firstStep = document.getElementById('inspirationFirstStep');
+  if (firstStep) firstStep.addEventListener('input', e => {
+    state.answers.day13.firstStep = e.target.value;
+    saveState();
+    updateInspirationProgress();
+  });
+  updateInspirationProgress();
+}
+
+function initNancyStep() {
+  normalizeNancyStepAnswer();
+
+  function clearNancyCommit() {
+    state.answers.day14.committed = false;
+    const result = document.getElementById('nancyResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updateNancyState() {
+    const answer = state.answers.day14;
+    const selectedIndex = NANCY_STEPS.findIndex(step => step.id === answer.step);
+    document.querySelectorAll('.nancy-stair').forEach((stair, index) => {
+      stair.classList.toggle('selected', selectedIndex === index);
+      stair.classList.toggle('passed', selectedIndex >= 0 && index < selectedIndex);
+    });
+    document.querySelectorAll('[data-nancy-step]').forEach(button => {
+      button.classList.toggle('selected', button.dataset.nancyStep === answer.step);
+    });
+    document.querySelectorAll('[data-nancy-pace]').forEach(button => {
+      button.classList.toggle('selected', button.dataset.nancyPace === answer.pace);
+    });
+    const progress = document.querySelector('.nancy-progress');
+    if (progress) {
+      progress.innerHTML = answer.step
+        ? `Выбрана ступень: <strong>${escapeHtml(getNancyStepName(answer.step))}</strong>`
+        : 'Выберите одну ступень, с которой реально начать сегодня.';
+    }
+    const plan = document.getElementById('nancyPlan');
+    if (plan) plan.classList.toggle('show', Boolean(answer.step));
+    const commitButton = document.getElementById('btnNancyCommit');
+    if (commitButton) commitButton.disabled = !(answer.step && answer.pace && answer.microStep.trim() && answer.when.trim());
+    const result = document.getElementById('nancyResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isNancyStepReady(answer);
+  }
+
+  document.querySelectorAll('[data-nancy-step]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day14.step = button.dataset.nancyStep;
+      clearNancyCommit();
+      saveState();
+      updateNancyState();
+    });
+  });
+  document.querySelectorAll('[data-nancy-pace]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day14.pace = button.dataset.nancyPace;
+      clearNancyCommit();
+      saveState();
+      updateNancyState();
+    });
+  });
+  const microStep = document.getElementById('nancyMicroStep');
+  if (microStep) microStep.addEventListener('input', e => {
+    state.answers.day14.microStep = e.target.value;
+    clearNancyCommit();
+    saveState();
+    updateNancyState();
+  });
+  const when = document.getElementById('nancyWhen');
+  if (when) when.addEventListener('input', e => {
+    state.answers.day14.when = e.target.value;
+    clearNancyCommit();
+    saveState();
+    updateNancyState();
+  });
+  const commitButton = document.getElementById('btnNancyCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    if (!(state.answers.day14.step && state.answers.day14.pace && state.answers.day14.microStep.trim() && state.answers.day14.when.trim())) {
+      showToast('Выберите шаг и заполните план на сегодня', 'info');
+      return;
+    }
+    state.answers.day14.committed = true;
+    saveState();
+    updateNancyState();
+    showToast('Первый шаг зафиксирован');
+  });
+  updateNancyState();
+}
+
+function initShepherd() {
+  normalizeShepherdAnswer();
+
+  function updateShepherdState() {
+    const answer = state.answers.day15;
+    const filledCount = getFilledShepherdCount(answer);
+    document.querySelectorAll('.shepherd-shields span').forEach((shield, index) => {
+      shield.classList.toggle('active', index < filledCount);
+    });
+    document.querySelectorAll('.shepherd-card').forEach((card, index) => {
+      const person = answer.people[index];
+      card.classList.toggle('complete', Boolean(person && person.name.trim() && person.threats.length && person.support && person.action.trim()));
+    });
+    const filled = document.getElementById('shepherdFilled');
+    if (filled) filled.textContent = filledCount;
+    const result = document.getElementById('shepherdResult');
+    if (result) result.classList.toggle('show', filledCount >= 2);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isShepherdReady(answer);
+  }
+
+  document.querySelectorAll('.shepherd-name').forEach(input => {
+    input.addEventListener('input', e => {
+      state.answers.day15.people[+e.target.dataset.shepherdIdx].name = e.target.value;
+      saveState();
+      updateShepherdState();
+    });
+  });
+  document.querySelectorAll('[data-shepherd-threat]').forEach(button => {
+    button.addEventListener('click', () => {
+      const personIndex = +button.dataset.shepherdThreatIdx;
+      const threatId = button.dataset.shepherdThreat;
+      const threats = state.answers.day15.people[personIndex].threats;
+      const index = threats.indexOf(threatId);
+      if (index >= 0) threats.splice(index, 1);
+      else threats.push(threatId);
+      button.classList.toggle('selected', threats.includes(threatId));
+      saveState();
+      updateShepherdState();
+    });
+  });
+  document.querySelectorAll('[data-shepherd-support]').forEach(button => {
+    button.addEventListener('click', () => {
+      const personIndex = +button.dataset.shepherdSupportIdx;
+      state.answers.day15.people[personIndex].support = button.dataset.shepherdSupport;
+      document.querySelectorAll(`[data-shepherd-support-idx="${personIndex}"]`).forEach(item => {
+        item.classList.toggle('selected', item === button);
+      });
+      saveState();
+      updateShepherdState();
+    });
+  });
+  document.querySelectorAll('.shepherd-action').forEach(textarea => {
+    textarea.addEventListener('input', e => {
+      state.answers.day15.people[+e.target.dataset.shepherdAction].action = e.target.value;
+      saveState();
+      updateShepherdState();
+    });
+  });
+  const boundary = document.getElementById('shepherdBoundary');
+  if (boundary) boundary.addEventListener('input', e => {
+    state.answers.day15.boundary = e.target.value;
+    saveState();
+    updateShepherdState();
+  });
+  updateShepherdState();
+}
+
+function initBrainStart() {
+  normalizeBrainStartAnswer();
+
+  function clearBrainStartCommit() {
+    state.answers.day16.committed = false;
+    const result = document.getElementById('brainStartResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updateBrainStartState() {
+    const answer = state.answers.day16;
+    const hasDecision = Boolean(answer.decision);
+    const canCommit = answer.decision &&
+      (answer.decision !== 'other' || answer.customDecision.trim()) &&
+      answer.awkward.length &&
+      answer.support.trim() &&
+      answer.nextStep.trim() &&
+      answer.restart.trim();
+
+    document.querySelectorAll('[data-start-horizon]').forEach(button => {
+      button.classList.toggle('selected', Number(button.dataset.startHorizon) === answer.horizon);
+    });
+    const task = document.querySelector('.brain-start-task');
+    if (task) {
+      const horizonFill = answer.horizon === 30 ? 33 : answer.horizon === 60 ? 66 : 100;
+      task.style.setProperty('--horizon-fill', `${horizonFill}%`);
+    }
+    document.querySelectorAll('[data-start-decision]').forEach(button => {
+      button.classList.toggle('selected', button.dataset.startDecision === answer.decision);
+    });
+    document.querySelectorAll('[data-start-awkward]').forEach(button => {
+      button.classList.toggle('selected', answer.awkward.includes(button.dataset.startAwkward));
+    });
+    const custom = document.getElementById('brainStartCustom');
+    if (custom) custom.classList.toggle('show', answer.decision === 'other');
+    const plan = document.getElementById('brainStartPlan');
+    if (plan) plan.classList.toggle('show', hasDecision);
+    const commitButton = document.getElementById('btnBrainStartCommit');
+    if (commitButton) commitButton.disabled = !canCommit;
+    const result = document.getElementById('brainStartResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isBrainStartReady(answer);
+  }
+
+  document.querySelectorAll('[data-start-horizon]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day16.horizon = Number(button.dataset.startHorizon);
+      clearBrainStartCommit();
+      saveState();
+      updateBrainStartState();
+    });
+  });
+  document.querySelectorAll('[data-start-decision]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day16.decision = button.dataset.startDecision;
+      clearBrainStartCommit();
+      saveState();
+      updateBrainStartState();
+    });
+  });
+  const custom = document.getElementById('brainStartCustom');
+  if (custom) custom.addEventListener('input', e => {
+    state.answers.day16.customDecision = e.target.value;
+    clearBrainStartCommit();
+    saveState();
+    updateBrainStartState();
+  });
+  document.querySelectorAll('[data-start-awkward]').forEach(button => {
+    button.addEventListener('click', () => {
+      const awkwardId = button.dataset.startAwkward;
+      const index = state.answers.day16.awkward.indexOf(awkwardId);
+      if (index >= 0) state.answers.day16.awkward.splice(index, 1);
+      else state.answers.day16.awkward.push(awkwardId);
+      clearBrainStartCommit();
+      saveState();
+      updateBrainStartState();
+    });
+  });
+  const support = document.getElementById('brainStartSupport');
+  if (support) support.addEventListener('input', e => {
+    state.answers.day16.support = e.target.value;
+    clearBrainStartCommit();
+    saveState();
+    updateBrainStartState();
+  });
+  const nextStep = document.getElementById('brainStartNextStep');
+  if (nextStep) nextStep.addEventListener('input', e => {
+    state.answers.day16.nextStep = e.target.value;
+    clearBrainStartCommit();
+    saveState();
+    updateBrainStartState();
+  });
+  const restart = document.getElementById('brainStartRestart');
+  if (restart) restart.addEventListener('input', e => {
+    state.answers.day16.restart = e.target.value;
+    clearBrainStartCommit();
+    saveState();
+    updateBrainStartState();
+  });
+  const commitButton = document.getElementById('btnBrainStartCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day16;
+    const canCommit = answer.decision &&
+      (answer.decision !== 'other' || answer.customDecision.trim()) &&
+      answer.awkward.length &&
+      answer.support.trim() &&
+      answer.nextStep.trim() &&
+      answer.restart.trim();
+    if (!canCommit) {
+      showToast('Выберите решение и заполните карту адаптации', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updateBrainStartState();
+    showToast('Решение зафиксировано');
+  });
+  updateBrainStartState();
+}
+
+function initHealthyRhythm() {
+  normalizeHealthyRhythmAnswer();
+
+  function updateHealthyRhythmState() {
+    const answer = state.answers.day17;
+    const canAnswerQuestions = answer.changes.length >= 2;
+    const rhythmFill = Math.min(100, Math.max(22, answer.changes.length * 18 + (answer.changed.trim() ? 12 : 0) + (answer.support.trim() ? 12 : 0)));
+    const task = document.querySelector('.healthy-rhythm-task');
+    if (task) task.style.setProperty('--rhythm-fill', `${rhythmFill}%`);
+    document.querySelectorAll('[data-rhythm-change]').forEach(button => {
+      button.classList.toggle('selected', answer.changes.includes(button.dataset.rhythmChange));
+    });
+    document.querySelectorAll('.rhythm-wave span').forEach((segment, index) => {
+      segment.classList.toggle('active', index < answer.changes.length);
+    });
+    document.querySelectorAll('[data-rhythm-return]').forEach(button => {
+      button.classList.toggle('selected', button.dataset.rhythmReturn === answer.returnMode);
+    });
+    const count = document.getElementById('rhythmChangeCount');
+    if (count) count.textContent = answer.changes.length;
+    const questions = document.getElementById('rhythmQuestions');
+    if (questions) questions.classList.toggle('show', canAnswerQuestions);
+    const returnBlock = document.getElementById('rhythmReturn');
+    if (returnBlock) returnBlock.classList.toggle('show', canAnswerQuestions);
+    const result = document.getElementById('healthyRhythmResult');
+    if (result) result.classList.toggle('show', isHealthyRhythmReady(answer));
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isHealthyRhythmReady(answer);
+  }
+
+  document.querySelectorAll('[data-rhythm-change]').forEach(button => {
+    button.addEventListener('click', () => {
+      const changeId = button.dataset.rhythmChange;
+      const index = state.answers.day17.changes.indexOf(changeId);
+      if (index >= 0) {
+        state.answers.day17.changes.splice(index, 1);
+      } else if (state.answers.day17.changes.length < 5) {
+        state.answers.day17.changes.push(changeId);
+      } else {
+        showToast('Выберите до пяти заметных изменений', 'info');
+        return;
+      }
+      saveState();
+      updateHealthyRhythmState();
+    });
+  });
+
+  const changed = document.getElementById('healthyRhythmChanged');
+  if (changed) changed.addEventListener('input', e => {
+    state.answers.day17.changed = e.target.value;
+    saveState();
+    updateHealthyRhythmState();
+  });
+  const support = document.getElementById('healthyRhythmSupport');
+  if (support) support.addEventListener('input', e => {
+    state.answers.day17.support = e.target.value;
+    saveState();
+    updateHealthyRhythmState();
+  });
+  document.querySelectorAll('[data-rhythm-return]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day17.returnMode = button.dataset.rhythmReturn;
+      saveState();
+      updateHealthyRhythmState();
+    });
+  });
+  const returnStep = document.getElementById('healthyRhythmReturnStep');
+  if (returnStep) returnStep.addEventListener('input', e => {
+    state.answers.day17.returnStep = e.target.value;
+    saveState();
+    updateHealthyRhythmState();
+  });
+  updateHealthyRhythmState();
+}
+
+function initAutomaticPhase() {
+  normalizeAutomaticPhaseAnswer();
+
+  function updateAutomaticPhaseState() {
+    const answer = state.answers.day18;
+    const canFillWays = answer.habits.length >= 3;
+    const filledWays = getFilledAutomaticWaysCount(answer);
+    const pilotFill = Math.min(100, Math.max(18, answer.habits.length * 11 + filledWays * 16 + (answer.returnMode ? 10 : 0)));
+    const task = document.querySelector('.automatic-task');
+    if (task) task.style.setProperty('--pilot-fill', `${pilotFill}%`);
+    document.querySelectorAll('[data-auto-habit]').forEach(button => {
+      button.classList.toggle('selected', answer.habits.includes(button.dataset.autoHabit));
+    });
+    document.querySelectorAll('.automatic-dots span').forEach((dot, index) => {
+      dot.classList.toggle('active', index < Math.min(3, answer.habits.length));
+    });
+    const count = document.getElementById('automaticHabitCount');
+    if (count) count.textContent = answer.habits.length;
+    const ways = document.getElementById('automaticWays');
+    if (ways) ways.classList.toggle('show', canFillWays);
+    const returnBlock = document.getElementById('automaticReturn');
+    if (returnBlock) returnBlock.classList.toggle('show', canFillWays);
+    document.querySelectorAll('.automatic-way-card').forEach((card, index) => {
+      const way = answer.ways[index];
+      card.classList.toggle('complete', Boolean(way && way.text.trim()));
+    });
+    document.querySelectorAll('[data-auto-impact-val]').forEach(value => {
+      const index = Number(value.dataset.autoImpactVal);
+      value.textContent = answer.ways[index] ? answer.ways[index].impact : 3;
+    });
+    document.querySelectorAll('[data-auto-return]').forEach(button => {
+      button.classList.toggle('selected', button.dataset.autoReturn === answer.returnMode);
+    });
+    const result = document.getElementById('automaticResult');
+    if (result) result.classList.toggle('show', isAutomaticPhaseReady(answer));
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isAutomaticPhaseReady(answer);
+  }
+
+  document.querySelectorAll('[data-auto-habit]').forEach(button => {
+    button.addEventListener('click', () => {
+      const habitId = button.dataset.autoHabit;
+      const index = state.answers.day18.habits.indexOf(habitId);
+      if (index >= 0) {
+        state.answers.day18.habits.splice(index, 1);
+      } else if (state.answers.day18.habits.length < 6) {
+        state.answers.day18.habits.push(habitId);
+      } else {
+        showToast('Выберите до шести привычек для автопилота', 'info');
+        return;
+      }
+      saveState();
+      updateAutomaticPhaseState();
+    });
+  });
+
+  document.querySelectorAll('.automatic-way-text').forEach(textarea => {
+    textarea.addEventListener('input', e => {
+      state.answers.day18.ways[+e.target.dataset.autoWay].text = e.target.value;
+      saveState();
+      updateAutomaticPhaseState();
+    });
+  });
+
+  document.querySelectorAll('[data-auto-impact]').forEach(slider => {
+    slider.addEventListener('input', e => {
+      const index = +e.target.dataset.autoImpact;
+      state.answers.day18.ways[index].impact = Number(e.target.value);
+      saveState();
+      updateAutomaticPhaseState();
+    });
+  });
+
+  document.querySelectorAll('[data-auto-return]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day18.returnMode = button.dataset.autoReturn;
+      saveState();
+      updateAutomaticPhaseState();
+    });
+  });
+
+  const returnPhrase = document.getElementById('automaticReturnPhrase');
+  if (returnPhrase) returnPhrase.addEventListener('input', e => {
+    state.answers.day18.returnPhrase = e.target.value;
+    saveState();
+    updateAutomaticPhaseState();
+  });
+
+  updateAutomaticPhaseState();
 }
