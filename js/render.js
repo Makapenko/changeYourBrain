@@ -258,6 +258,111 @@ function renderJournalAnswer(dayId, answer) {
       if (answer.returnPhrase) html += `<div class="answer-label">Фраза возвращения</div><div class="answer-text">${escapeHtml(answer.returnPhrase)}</div>`;
       break;
     }
+    case 19: {
+      const statuses = answer.statuses && typeof answer.statuses === 'object' ? answer.statuses : {};
+      const metricIds = Object.keys(statuses);
+      html += '<div class="answer-label">Показатели в работе</div>';
+      if (metricIds.length) {
+        metricIds.forEach(metricId => {
+          const value = answer.values && answer.values[metricId] ? `: ${escapeHtml(answer.values[metricId])}` : '';
+          html += `<div class="answer-text"><strong>${escapeHtml(getHealthMetricName(metricId))}</strong> — ${escapeHtml(getHealthMetricStatusName(statuses[metricId]))}${value}</div>`;
+        });
+      } else {
+        html += '<div class="answer-text">Не выбраны</div>';
+      }
+      const risks = Array.isArray(answer.risks) ? answer.risks.map(getModifiableRiskName) : [];
+      html += '<div class="answer-label">Изменяемые риски для обсуждения</div>';
+      html += `<div class="answer-text">${risks.length ? risks.map(escapeHtml).join(', ') : 'Не отмечены'}</div>`;
+      if (answer.specialist) html += `<div class="answer-label">К кому обращусь</div><div class="answer-text">${escapeHtml(answer.specialist)}</div>`;
+      if (answer.contactWhen) html += `<div class="answer-label">Когда свяжусь</div><div class="answer-text">${escapeHtml(answer.contactWhen)}</div>`;
+      if (answer.request) html += `<div class="answer-label">Что попрошу проверить</div><div class="answer-text">${escapeHtml(answer.request)}</div>`;
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">План измерений зафиксирован</div>';
+      break;
+    }
+    case 20: {
+      html += '<div class="answer-label">Карта четырёх кругов</div>';
+      FOUR_CIRCLES.forEach(circle => {
+        const rating = answer.ratings && answer.ratings[circle.id] ? answer.ratings[circle.id] : 3;
+        const strength = answer.strengths && answer.strengths[circle.id] ? answer.strengths[circle.id] : '';
+        const vulnerability = answer.vulnerabilities && answer.vulnerabilities[circle.id] ? answer.vulnerabilities[circle.id] : '';
+        html += `<div class="answer-text"><strong>${escapeHtml(circle.name)}</strong> (${rating}/5)`;
+        if (strength) html += `<br>Сильная сторона: ${escapeHtml(strength)}`;
+        if (vulnerability) html += `<br>Уязвимость: ${escapeHtml(vulnerability)}`;
+        html += '</div>';
+      });
+      if (answer.focus) html += `<div class="answer-label">Фокусный круг</div><div class="answer-text">${escapeHtml(getFourCircleName(answer.focus))}</div>`;
+      if (answer.action) html += `<div class="answer-label">Балансирующий шаг</div><div class="answer-text">${escapeHtml(answer.action)}</div>`;
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Карта четырёх кругов собрана</div>';
+      break;
+    }
+    case 21: {
+      html += '<div class="answer-label" style="color:var(--success)">Питают гиппокампы</div>';
+      if (Array.isArray(answer.nourish)) {
+        answer.nourish.forEach(item => { if (item) html += `<div class="answer-text">${escapeHtml(item)}</div>`; });
+      }
+      html += '<div class="answer-label" style="color:var(--danger)">Уменьшают их</div>';
+      if (Array.isArray(answer.toxic)) {
+        answer.toxic.forEach(item => { if (item) html += `<div class="answer-text">${escapeHtml(item)}</div>`; });
+      }
+      if (answer.focusToxic) html += `<div class="answer-label">Фокус на сегодня</div><div class="answer-text">${escapeHtml(answer.focusToxic)}</div>`;
+      if (answer.protection) html += `<div class="answer-label">Защитный шаг</div><div class="answer-text">${escapeHtml(answer.protection)}</div>`;
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Заповедник морских коньков защищён</div>';
+      break;
+    }
+    case 22: {
+      html += '<div class="answer-label">Популяция АНТов</div>';
+      html += `<div class="answer-text">${answer.populationSet ? escapeHtml(String(answer.population)) + ' из 10' : 'Не оценена'}</div>`;
+      const areas = Array.isArray(answer.areas) ? answer.areas.map(getAntAreaName) : [];
+      html += '<div class="answer-label">Области появления</div>';
+      html += `<div class="answer-text">${areas.length ? areas.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      if (Array.isArray(answer.thoughts)) {
+        answer.thoughts.forEach((thought, index) => {
+          if (thought.text) {
+            html += `<div class="answer-label">АНТ ${index + 1}${thought.type ? ' — ' + escapeHtml(getAntThoughtTypeName(thought.type)) : ''}</div>`;
+            html += `<div class="answer-text">${escapeHtml(thought.text)}</div>`;
+          }
+        });
+      }
+      if (answer.observation) html += `<div class="answer-label">Наблюдение</div><div class="answer-text">${escapeHtml(answer.observation)}</div>`;
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Популяция АНТов записана</div>';
+      break;
+    }
+    case 23: {
+      html += '<div class="answer-label">Кого я замечаю хорошим вниманием</div>';
+      if (Array.isArray(answer.people)) {
+        answer.people.forEach(person => {
+          if (person.name || person.quality || person.action) {
+            html += `<div class="answer-text"><strong>${escapeHtml(person.name || 'Человек')}</strong>`;
+            if (person.quality) html += `<br>Что нравится: ${escapeHtml(person.quality)}`;
+            if (person.method) html += `<br>Способ: ${escapeHtml(getPenguinMethodName(person.method))}`;
+            if (person.action) html += `<br>Как покажу: ${escapeHtml(person.action)}`;
+            html += '</div>';
+          }
+        });
+      }
+      if (answer.rule) html += `<div class="answer-label">Правило внимания</div><div class="answer-text">${escapeHtml(getPenguinRuleName(answer.rule))}</div>`;
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Хорошее внимание зафиксировано</div>';
+      break;
+    }
+    case 24: {
+      html += '<div class="answer-label">Выбранные духовные вопросы</div>';
+      if (Array.isArray(answer.questions) && answer.questions.length) {
+        answer.questions.forEach(questionId => {
+          const response = answer.responses && answer.responses[questionId] ? answer.responses[questionId] : '';
+          html += `<div class="answer-text"><strong>${escapeHtml(getButterflyQuestionText(questionId))}</strong>`;
+          if (response) html += `<br>${escapeHtml(response)}`;
+          html += '</div>';
+        });
+      } else {
+        html += '<div class="answer-text">Не выбраны</div>';
+      }
+      const values = Array.isArray(answer.values) ? answer.values.map(getButterflyValueName) : [];
+      html += '<div class="answer-label">Ценности</div>';
+      html += `<div class="answer-text">${values.length ? values.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      if (answer.action) html += `<div class="answer-label">Осмысленный поступок сегодня</div><div class="answer-text">${escapeHtml(answer.action)}</div>`;
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Бабочка выпущена</div>';
+      break;
+    }
   }
   return html || '<p class="empty-answer">Нет данных</p>';
 }

@@ -21,6 +21,12 @@ function renderTask(day) {
     case 'brainStart': return renderBrainStart();
     case 'healthyRhythm': return renderHealthyRhythm();
     case 'automaticPhase': return renderAutomaticPhase();
+    case 'healthMetrics': return renderHealthMetrics();
+    case 'fourCircles': return renderFourCircles();
+    case 'seahorseReserve': return renderSeahorseReserve();
+    case 'antPopulation': return renderAntPopulation();
+    case 'penguinPraise': return renderPenguinPraise();
+    case 'butterflyPurpose': return renderButterflyPurpose();
     default: return '';
   }
 }
@@ -469,6 +475,353 @@ function isAutomaticPhaseReady(answer) {
     getFilledAutomaticWaysCount(answer) === 3 &&
     answer.returnMode &&
     answer.returnPhrase.trim()
+  );
+}
+
+function normalizeHealthMetricsAnswer() {
+  if (!state.answers.day19) {
+    state.answers.day19 = {
+      statuses: {},
+      values: {},
+      risks: [],
+      specialist: '',
+      contactWhen: '',
+      request: '',
+      committed: false
+    };
+  }
+  const answer = state.answers.day19;
+  const allowedMetricIds = HEALTH_METRICS.map(item => item.id);
+  const allowedStatuses = HEALTH_METRIC_STATUSES.map(item => item.id);
+  const allowedRisks = MODIFIABLE_RISKS.map(item => item.id);
+  if (!answer.statuses || typeof answer.statuses !== 'object' || Array.isArray(answer.statuses)) answer.statuses = {};
+  if (!answer.values || typeof answer.values !== 'object' || Array.isArray(answer.values)) answer.values = {};
+  Object.keys(answer.statuses).forEach(metricId => {
+    if (!allowedMetricIds.includes(metricId) || !allowedStatuses.includes(answer.statuses[metricId])) delete answer.statuses[metricId];
+  });
+  Object.keys(answer.values).forEach(metricId => {
+    if (!allowedMetricIds.includes(metricId)) delete answer.values[metricId];
+    else answer.values[metricId] = answer.values[metricId] || '';
+  });
+  if (!Array.isArray(answer.risks)) answer.risks = [];
+  answer.risks = answer.risks.filter((id, index, ids) => allowedRisks.includes(id) && ids.indexOf(id) === index);
+  answer.specialist = answer.specialist || '';
+  answer.contactWhen = answer.contactWhen || '';
+  answer.request = answer.request || '';
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function getHealthMetricStatusName(id) {
+  const status = HEALTH_METRIC_STATUSES.find(item => item.id === id);
+  return status ? status.name : id;
+}
+
+function getHealthMetricName(id) {
+  const metric = HEALTH_METRICS.find(item => item.id === id);
+  return metric ? metric.name : id;
+}
+
+function getModifiableRiskName(id) {
+  const risk = MODIFIABLE_RISKS.find(item => item.id === id);
+  return risk ? risk.name : id;
+}
+
+function isHealthMetricsReady(answer) {
+  return Boolean(
+    Object.keys(answer.statuses).length >= 3 &&
+    answer.specialist.trim() &&
+    answer.contactWhen.trim() &&
+    answer.request.trim() &&
+    answer.committed
+  );
+}
+
+function normalizeFourCirclesAnswer() {
+  if (!state.answers.day20) {
+    state.answers.day20 = {
+      ratings: {},
+      strengths: {},
+      vulnerabilities: {},
+      focus: '',
+      action: '',
+      committed: false
+    };
+  }
+  const answer = state.answers.day20;
+  const allowedCircleIds = FOUR_CIRCLES.map(item => item.id);
+  if (!answer.ratings || typeof answer.ratings !== 'object' || Array.isArray(answer.ratings)) answer.ratings = {};
+  if (!answer.strengths || typeof answer.strengths !== 'object' || Array.isArray(answer.strengths)) answer.strengths = {};
+  if (!answer.vulnerabilities || typeof answer.vulnerabilities !== 'object' || Array.isArray(answer.vulnerabilities)) answer.vulnerabilities = {};
+  FOUR_CIRCLES.forEach(circle => {
+    const rating = Number(answer.ratings[circle.id]);
+    answer.ratings[circle.id] = rating >= 1 && rating <= 5 ? rating : 3;
+    answer.strengths[circle.id] = answer.strengths[circle.id] || '';
+    answer.vulnerabilities[circle.id] = answer.vulnerabilities[circle.id] || '';
+  });
+  Object.keys(answer.ratings).forEach(id => { if (!allowedCircleIds.includes(id)) delete answer.ratings[id]; });
+  Object.keys(answer.strengths).forEach(id => { if (!allowedCircleIds.includes(id)) delete answer.strengths[id]; });
+  Object.keys(answer.vulnerabilities).forEach(id => { if (!allowedCircleIds.includes(id)) delete answer.vulnerabilities[id]; });
+  answer.focus = allowedCircleIds.includes(answer.focus) ? answer.focus : '';
+  answer.action = answer.action || '';
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function getFourCircleName(id) {
+  const circle = FOUR_CIRCLES.find(item => item.id === id);
+  return circle ? circle.name : id;
+}
+
+function getFourCirclesFilledCount(answer) {
+  return FOUR_CIRCLES.filter(circle => (
+    answer.strengths[circle.id] &&
+    answer.strengths[circle.id].trim() &&
+    answer.vulnerabilities[circle.id] &&
+    answer.vulnerabilities[circle.id].trim()
+  )).length;
+}
+
+function isFourCirclesReady(answer) {
+  return Boolean(
+    getFourCirclesFilledCount(answer) === FOUR_CIRCLES.length &&
+    answer.focus &&
+    answer.action.trim() &&
+    answer.committed
+  );
+}
+
+function createEmptySeahorseItems() {
+  return ['', '', ''];
+}
+
+function normalizeSeahorseReserveAnswer() {
+  if (!state.answers.day21) {
+    state.answers.day21 = {
+      nourish: createEmptySeahorseItems(),
+      toxic: createEmptySeahorseItems(),
+      focusToxic: '',
+      protection: '',
+      committed: false
+    };
+  }
+  const answer = state.answers.day21;
+  if (!Array.isArray(answer.nourish)) answer.nourish = createEmptySeahorseItems();
+  if (!Array.isArray(answer.toxic)) answer.toxic = createEmptySeahorseItems();
+  while (answer.nourish.length < 3) answer.nourish.push('');
+  while (answer.toxic.length < 3) answer.toxic.push('');
+  answer.nourish = answer.nourish.slice(0, 3).map(item => item || '');
+  answer.toxic = answer.toxic.slice(0, 3).map(item => item || '');
+  answer.focusToxic = answer.toxic.includes(answer.focusToxic) ? answer.focusToxic : '';
+  answer.protection = answer.protection || '';
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function getFilledSeahorseCount(answer, key) {
+  return answer[key].filter(item => item.trim()).length;
+}
+
+function isSeahorseReserveReady(answer) {
+  return Boolean(
+    getFilledSeahorseCount(answer, 'nourish') === 3 &&
+    getFilledSeahorseCount(answer, 'toxic') === 3 &&
+    answer.focusToxic &&
+    answer.protection.trim() &&
+    answer.committed
+  );
+}
+
+function createEmptyAntThoughts() {
+  return Array.from({length:3}, () => ({text:'', type:''}));
+}
+
+function normalizeAntPopulationAnswer() {
+  if (!state.answers.day22) {
+    state.answers.day22 = {
+      population: 0,
+      populationSet: false,
+      areas: [],
+      thoughts: createEmptyAntThoughts(),
+      observation: '',
+      committed: false
+    };
+  }
+  const answer = state.answers.day22;
+  const allowedAreas = ANT_AREAS.map(item => item.id);
+  const allowedTypes = ANT_THOUGHT_TYPES.map(item => item.id);
+  const population = Number(answer.population);
+  answer.population = population >= 0 && population <= 10 ? population : 0;
+  answer.populationSet = Boolean(answer.populationSet);
+  if (!Array.isArray(answer.areas)) answer.areas = [];
+  answer.areas = answer.areas
+    .filter((id, index, ids) => allowedAreas.includes(id) && ids.indexOf(id) === index)
+    .slice(0, 3);
+  if (!Array.isArray(answer.thoughts)) answer.thoughts = createEmptyAntThoughts();
+  while (answer.thoughts.length < 3) answer.thoughts.push({text:'', type:''});
+  answer.thoughts = answer.thoughts.slice(0, 3).map(thought => ({
+    text: thought && thought.text ? thought.text : '',
+    type: thought && allowedTypes.includes(thought.type) ? thought.type : ''
+  }));
+  answer.observation = answer.observation || '';
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function getRequiredAntThoughtCount(answer) {
+  if (!answer.populationSet) return 1;
+  if (answer.population <= 3) return 1;
+  if (answer.population <= 6) return 2;
+  return 3;
+}
+
+function getFilledAntThoughtCount(answer) {
+  return answer.thoughts.filter(thought => thought.text.trim() && thought.type).length;
+}
+
+function getAntPopulationLabel(answer) {
+  if (!answer.populationSet) return 'Передвиньте шкалу, чтобы оценить популяцию АНТов.';
+  if (answer.population <= 3) return 'Сейчас АНТов немного. Достаточно поймать хотя бы одну мысль.';
+  if (answer.population <= 6) return 'АНТы заметны. Запишите две автоматические мысли.';
+  return 'Популяция велика. Начните дневник с трёх негативных мыслей.';
+}
+
+function getAntAreaName(id) {
+  const area = ANT_AREAS.find(item => item.id === id);
+  return area ? area.name : id;
+}
+
+function getAntThoughtTypeName(id) {
+  const type = ANT_THOUGHT_TYPES.find(item => item.id === id);
+  return type ? type.name : id;
+}
+
+function isAntPopulationReady(answer) {
+  return Boolean(
+    answer.populationSet &&
+    answer.areas.length &&
+    getFilledAntThoughtCount(answer) >= getRequiredAntThoughtCount(answer) &&
+    answer.observation.trim() &&
+    answer.committed
+  );
+}
+
+function createEmptyPenguinPeople() {
+  return Array.from({length:2}, () => ({name:'', quality:'', method:'', action:''}));
+}
+
+function normalizePenguinPraiseAnswer() {
+  if (!state.answers.day23) {
+    state.answers.day23 = {
+      people: createEmptyPenguinPeople(),
+      rule: '',
+      committed: false
+    };
+  }
+  const answer = state.answers.day23;
+  const allowedMethods = PENGUIN_ATTENTION_METHODS.map(item => item.id);
+  const allowedRules = PENGUIN_ATTENTION_RULES.map(item => item.id);
+  if (!Array.isArray(answer.people)) answer.people = createEmptyPenguinPeople();
+  while (answer.people.length < 2) answer.people.push({name:'', quality:'', method:'', action:''});
+  answer.people = answer.people.slice(0, 2).map(person => ({
+    name: person && person.name ? person.name : '',
+    quality: person && person.quality ? person.quality : '',
+    method: person && allowedMethods.includes(person.method) ? person.method : '',
+    action: person && person.action ? person.action : ''
+  }));
+  answer.rule = allowedRules.includes(answer.rule) ? answer.rule : '';
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function isPenguinPersonStarted(person) {
+  return Boolean(person.name.trim() || person.quality.trim() || person.method || person.action.trim());
+}
+
+function isPenguinPersonComplete(person) {
+  return Boolean(person.name.trim() && person.quality.trim() && person.method && person.action.trim());
+}
+
+function getPenguinCompleteCount(answer) {
+  return answer.people.filter(isPenguinPersonComplete).length;
+}
+
+function hasIncompletePenguinPerson(answer) {
+  return answer.people.some(person => isPenguinPersonStarted(person) && !isPenguinPersonComplete(person));
+}
+
+function getPenguinMethodName(id) {
+  const method = PENGUIN_ATTENTION_METHODS.find(item => item.id === id);
+  return method ? method.name : id;
+}
+
+function getPenguinRuleName(id) {
+  const rule = PENGUIN_ATTENTION_RULES.find(item => item.id === id);
+  return rule ? rule.name : id;
+}
+
+function isPenguinPraiseReady(answer) {
+  return Boolean(
+    getPenguinCompleteCount(answer) >= 1 &&
+    !hasIncompletePenguinPerson(answer) &&
+    answer.rule &&
+    answer.committed
+  );
+}
+
+function normalizeButterflyPurposeAnswer() {
+  if (!state.answers.day24) {
+    state.answers.day24 = {
+      questions: [],
+      responses: {},
+      values: [],
+      action: '',
+      committed: false
+    };
+  }
+  const answer = state.answers.day24;
+  const allowedQuestionIds = BUTTERFLY_PURPOSE_QUESTIONS.map(item => item.id);
+  const allowedValueIds = BUTTERFLY_VALUES.map(item => item.id);
+  if (!Array.isArray(answer.questions)) answer.questions = [];
+  if (!answer.responses || typeof answer.responses !== 'object' || Array.isArray(answer.responses)) answer.responses = {};
+  if (!Array.isArray(answer.values)) answer.values = [];
+  answer.questions = answer.questions
+    .filter((id, index, ids) => allowedQuestionIds.includes(id) && ids.indexOf(id) === index);
+  answer.values = answer.values
+    .filter((id, index, ids) => allowedValueIds.includes(id) && ids.indexOf(id) === index)
+    .slice(0, 4);
+  answer.questions.forEach(questionId => {
+    answer.responses[questionId] = answer.responses[questionId] || '';
+  });
+  Object.keys(answer.responses).forEach(questionId => {
+    if (!answer.questions.includes(questionId)) delete answer.responses[questionId];
+  });
+  answer.action = answer.action || '';
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function getButterflyFilledCount(answer) {
+  return answer.questions.filter(questionId => answer.responses[questionId] && answer.responses[questionId].trim()).length;
+}
+
+function getButterflyQuestionText(id) {
+  const question = BUTTERFLY_PURPOSE_QUESTIONS.find(item => item.id === id);
+  return question ? question.text : id;
+}
+
+function getButterflyValueName(id) {
+  const value = BUTTERFLY_VALUES.find(item => item.id === id);
+  return value ? value.name : id;
+}
+
+function isButterflyPurposeReady(answer) {
+  return Boolean(
+    answer.questions.length >= 3 &&
+    getButterflyFilledCount(answer) >= 3 &&
+    answer.values.length >= 1 &&
+    answer.action.trim() &&
+    answer.committed
   );
 }
 
@@ -1217,6 +1570,459 @@ function renderAutomaticPhase() {
   return html;
 }
 
+/* --- День 19: Панель показателей здоровья --- */
+function renderHealthMetrics() {
+  const answer = normalizeHealthMetricsAnswer();
+  const selectedMetricIds = Object.keys(answer.statuses);
+  const knownMetricIds = selectedMetricIds.filter(id => answer.statuses[id] === 'know');
+  const canCommit = selectedMetricIds.length >= 3 && answer.specialist.trim() && answer.contactWhen.trim() && answer.request.trim();
+  const fill = Math.min(100, Math.round((selectedMetricIds.length / HEALTH_METRICS.length) * 100));
+  const ringOffset = 301.6 - (301.6 * selectedMetricIds.length / HEALTH_METRICS.length);
+
+  let html = `<div class="health-metrics-task" style="--metrics-fill:${fill}%;margin-top:12px">`;
+  html += `<div class="metrics-dashboard" aria-label="Панель показателей здоровья">
+    <div class="metrics-ring">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="48"></circle>
+        <circle class="metrics-ring-fill" cx="60" cy="60" r="48" style="stroke-dashoffset:${ringOffset}"></circle>
+      </svg>
+      <div><strong>${selectedMetricIds.length}</strong><span>из 12</span></div>
+    </div>
+    <div class="metrics-dashboard-copy">
+      <strong>Показатели взяты в работу</strong>
+      <span>Выберите минимум 3 показателя и зафиксируйте следующий шаг к специалисту.</span>
+    </div>
+  </div>`;
+
+  html += '<div class="metrics-grid">';
+  HEALTH_METRICS.forEach(metric => {
+    const status = answer.statuses[metric.id] || '';
+    html += `<div class="metric-card ${status ? 'selected' : ''}" data-metric-card="${metric.id}">
+      <div class="metric-card-head">
+        <span><i class="fa-solid ${metric.icon}"></i></span>
+        <div><strong>${metric.name}</strong><em>${metric.guide}</em></div>
+      </div>
+      <div class="metric-statuses" role="group" aria-label="${escapeHtml(metric.name)}">
+        ${HEALTH_METRIC_STATUSES.map(item => `<button type="button" class="${status === item.id ? 'selected' : ''}" data-metric-status="${item.id}" data-metric-id="${metric.id}">
+          <i class="fa-solid ${item.icon}"></i><span>${item.name}</span>
+        </button>`).join('')}
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+
+  html += `<div class="known-metrics ${knownMetricIds.length ? 'show' : ''}" id="knownMetrics">
+    <div class="answer-label">Что я уже знаю</div>
+    ${knownMetricIds.length ? knownMetricIds.map(metricId => {
+      const metric = HEALTH_METRICS.find(item => item.id === metricId);
+      return `<label class="known-metric-row">
+        <span>${escapeHtml(metric.name)}</span>
+        <input class="input-field metric-value" data-metric-value="${metric.id}" placeholder="Значение или заметка..." value="${escapeHtml(answer.values[metric.id] || '')}">
+        <em>${escapeHtml(metric.guide)}</em>
+      </label>`;
+    }).join('') : '<div class="empty-hint">Отметьте показатели как «Уже знаю», чтобы записать значения или заметки.</div>'}
+  </div>`;
+
+  html += '<div class="modifiable-risks"><div class="answer-label">Какие изменяемые риски важно обсудить?</div><div class="tags-wrap">';
+  MODIFIABLE_RISKS.forEach(risk => {
+    html += `<button type="button" class="risk-chip ${answer.risks.includes(risk.id) ? 'selected' : ''}" data-health-risk="${risk.id}">
+      <i class="fa-solid ${risk.icon}"></i><span>${risk.name}</span>
+    </button>`;
+  });
+  html += `</div><div class="metrics-progress"><strong id="healthRiskCount">${answer.risks.length}</strong> рисков отмечено для внимания.</div></div>`;
+
+  html += `<div class="metrics-plan">
+    <strong><i class="fa-solid fa-user-doctor"></i> Мой следующий шаг</strong>
+    <input class="input-field" id="metricsSpecialist" placeholder="К кому я обращусь? Врач, клиника, лаборатория..." value="${escapeHtml(answer.specialist)}">
+    <input class="input-field" id="metricsWhen" placeholder="Когда я свяжусь?" value="${escapeHtml(answer.contactWhen)}">
+    <textarea class="input-field" id="metricsRequest" placeholder="Что я попрошу измерить или проверить?">${escapeHtml(answer.request)}</textarea>
+    <button class="btn btn-secondary metrics-commit" id="btnMetricsCommit" ${canCommit ? '' : 'disabled'}>
+      <i class="fa-solid fa-clipboard-check"></i> Зафиксировать план измерений
+    </button>
+  </div>`;
+
+  html += `<div class="metrics-result ${answer.committed ? 'show' : ''}" id="metricsResult">
+    <strong>План измерений зафиксирован.</strong>
+    <span>Я не гадаю — я измеряю и улучшаю вместе со специалистом.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 20: Четыре круга --- */
+function renderFourCircles() {
+  const answer = normalizeFourCirclesAnswer();
+  const filledCount = getFourCirclesFilledCount(answer);
+  const canFocus = filledCount === FOUR_CIRCLES.length;
+  const averageRating = Math.round(FOUR_CIRCLES.reduce((sum, circle) => sum + answer.ratings[circle.id], 0) / FOUR_CIRCLES.length * 10) / 10;
+
+  let html = `<div class="four-circles-task" style="--circle-fill:${filledCount * 25}%;margin-top:12px">`;
+  html += `<div class="four-circles-map" aria-label="Карта четырёх кругов">
+    <div class="four-circles-center">
+      <i class="fa-solid fa-circle-nodes"></i>
+      <span>Целостное<br>здоровье</span>
+    </div>
+    ${FOUR_CIRCLES.map((circle, index) => {
+      const complete = answer.strengths[circle.id].trim() && answer.vulnerabilities[circle.id].trim();
+      return `<div class="four-circle-node node-${index + 1} ${complete ? 'complete' : ''}">
+        <i class="fa-solid ${circle.icon}"></i>
+        <span>${circle.name}</span>
+      </div>`;
+    }).join('')}
+  </div>`;
+
+  html += `<div class="four-circles-progress">
+    <strong id="fourCirclesFilled">${filledCount}</strong> из 4 кругов описано
+    <span>Средняя самооценка: <b id="fourCirclesAverage">${averageRating}</b>/5</span>
+  </div>`;
+
+  html += '<div class="four-circles-grid">';
+  FOUR_CIRCLES.forEach(circle => {
+    const rating = answer.ratings[circle.id];
+    const complete = answer.strengths[circle.id].trim() && answer.vulnerabilities[circle.id].trim();
+    html += `<div class="four-circle-card ${complete ? 'complete' : ''}" data-four-circle-card="${circle.id}">
+      <div class="four-circle-card-head">
+        <span><i class="fa-solid ${circle.icon}"></i></span>
+        <div>
+          <strong>${circle.name}</strong>
+          <em>${circle.desc}</em>
+        </div>
+      </div>
+      <div class="four-circle-hint">${circle.hint}</div>
+      <div class="four-circle-rating">
+        <label>Как я оцениваю этот круг сейчас?</label>
+        <div class="slider-row">
+          <input type="range" min="1" max="5" value="${rating}" data-four-rating="${circle.id}">
+          <div class="slider-val" data-four-rating-val="${circle.id}">${rating}</div>
+        </div>
+      </div>
+      <textarea class="input-field four-strength" data-four-strength="${circle.id}" placeholder="Моя сильная сторона в этом круге...">${escapeHtml(answer.strengths[circle.id])}</textarea>
+      <textarea class="input-field four-vulnerability" data-four-vulnerability="${circle.id}" placeholder="Моя уязвимость в этом круге...">${escapeHtml(answer.vulnerabilities[circle.id])}</textarea>
+    </div>`;
+  });
+  html += '</div>';
+
+  html += `<div class="four-circles-focus ${canFocus ? 'show' : ''}" id="fourCirclesFocus">
+    <strong><i class="fa-solid fa-location-dot"></i> Один балансирующий шаг</strong>
+    <div class="four-focus-options" role="group" aria-label="Круг для фокуса">
+      ${FOUR_CIRCLES.map(circle => `<button type="button" class="${answer.focus === circle.id ? 'selected' : ''}" data-four-focus="${circle.id}">
+        <i class="fa-solid ${circle.icon}"></i><span>${circle.name}</span>
+      </button>`).join('')}
+    </div>
+    <textarea class="input-field" id="fourCirclesAction" placeholder="Один бережный шаг, который поддержит выбранный круг...">${escapeHtml(answer.action)}</textarea>
+    <button class="btn btn-secondary four-circles-commit" id="btnFourCirclesCommit" ${canFocus && answer.focus && answer.action.trim() ? '' : 'disabled'}>
+      <i class="fa-solid fa-circle-nodes"></i> Собрать карту четырёх кругов
+    </button>
+  </div>`;
+
+  html += `<div class="four-circles-result ${answer.committed ? 'show' : ''}" id="fourCirclesResult">
+    <strong>Карта четырёх кругов собрана.</strong>
+    <span>Я смотрю на себя целиком. Маленький шаг в одном круге поддерживает всю систему.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 21: Заповедник морских коньков --- */
+function renderSeahorseReserve() {
+  const answer = normalizeSeahorseReserveAnswer();
+  const nourishCount = getFilledSeahorseCount(answer, 'nourish');
+  const toxicCount = getFilledSeahorseCount(answer, 'toxic');
+  const canPlan = nourishCount === 3 && toxicCount === 3;
+  const canCommit = canPlan && answer.focusToxic && answer.protection.trim();
+  const habitatFill = Math.round(((nourishCount + (3 - toxicCount)) / 6) * 100);
+
+  let html = `<div class="seahorse-task" style="--habitat-fill:${habitatFill}%;--nourish-level:${nourishCount};--toxic-level:${toxicCount};margin-top:12px">`;
+  html += `<div class="seahorse-habitat" aria-label="Заповедник гиппокампа">
+    <div class="seahorse-water"></div>
+    <div class="seahorse-bubbles">
+      ${[0,1,2,3,4,5].map(index => `<span class="${index < nourishCount * 2 ? 'active' : ''}" style="--bubble-delay:${index * 0.12}s"></span>`).join('')}
+    </div>
+    <div class="seahorse-pair" aria-hidden="true">
+      <svg viewBox="0 0 220 120" role="img">
+        <path class="seahorse-shape left" d="M82 18c-21 0-34 15-34 32 0 13 8 22 20 25-6 7-7 17-1 25 8 11 27 9 31-5 3-10-4-17-13-17-6 0-10 3-13 7-1-9 5-16 16-20 14-5 22-15 22-30 0-11-10-17-28-17zm4 18c4 0 7 3 7 7s-3 7-7 7-7-3-7-7 3-7 7-7z"/>
+        <path class="seahorse-shape right" d="M138 18c21 0 34 15 34 32 0 13-8 22-20 25 6 7 7 17 1 25-8 11-27 9-31-5-3-10 4-17 13-17 6 0 10 3 13 7 1-9-5-16-16-20-14-5-22-15-22-30 0-11 10-17 28-17zm-4 18c-4 0-7 3-7 7s3 7 7 7 7-3 7-7-3-7-7-7z"/>
+      </svg>
+    </div>
+    <div class="seahorse-counter">
+      <strong>700</strong>
+      <span>новых клеток гиппокампа сегодня</span>
+    </div>
+  </div>`;
+
+  html += `<div class="seahorse-progress">
+    <span><strong id="seahorseNourishCount">${nourishCount}</strong>/3 питают</span>
+    <span><strong id="seahorseToxicCount">${toxicCount}</strong>/3 уменьшают</span>
+  </div>`;
+
+  html += '<div class="seahorse-columns">';
+  html += `<div class="seahorse-column nourish">
+    <h4><i class="fa-solid fa-seedling"></i> Питают мои гиппокампы</h4>
+    ${[0,1,2].map(index => `<input class="input-field seahorse-input" data-seahorse-kind="nourish" data-seahorse-idx="${index}" placeholder="Действие ${index + 1}..." value="${escapeHtml(answer.nourish[index])}">`).join('')}
+    <div class="seahorse-suggestions tags-wrap">
+      ${HIPPOCAMPUS_NOURISHING_ACTIONS.map(item => `<button type="button" class="seahorse-chip nourish" data-seahorse-suggestion-kind="nourish" data-seahorse-suggestion="${escapeHtml(item.name)}">
+        <i class="fa-solid ${item.icon}"></i><span>${item.name}</span>
+      </button>`).join('')}
+    </div>
+  </div>`;
+  html += `<div class="seahorse-column toxic">
+    <h4><i class="fa-solid fa-triangle-exclamation"></i> Уменьшают их</h4>
+    ${[0,1,2].map(index => `<input class="input-field seahorse-input" data-seahorse-kind="toxic" data-seahorse-idx="${index}" placeholder="Токсичное действие ${index + 1}..." value="${escapeHtml(answer.toxic[index])}">`).join('')}
+    <div class="seahorse-suggestions tags-wrap">
+      ${HIPPOCAMPUS_TOXIC_ACTIONS.map(item => `<button type="button" class="seahorse-chip toxic" data-seahorse-suggestion-kind="toxic" data-seahorse-suggestion="${escapeHtml(item.name)}">
+        <i class="fa-solid ${item.icon}"></i><span>${item.name}</span>
+      </button>`).join('')}
+    </div>
+  </div>`;
+  html += '</div>';
+
+  html += `<div class="seahorse-plan ${canPlan ? 'show' : ''}" id="seahorsePlan">
+    <strong><i class="fa-solid fa-shield-halved"></i> Мой выбор на сегодня</strong>
+    <label for="seahorseFocus">Какое токсичное действие я ослаблю первым?</label>
+    <select class="input-field" id="seahorseFocus" ${canPlan ? '' : 'disabled'}>
+      <option value="">Выберите из своего списка...</option>
+      ${answer.toxic.filter(item => item.trim()).map(item => `<option value="${escapeHtml(item)}" ${answer.focusToxic === item ? 'selected' : ''}>${escapeHtml(item)}</option>`).join('')}
+    </select>
+    <textarea class="input-field" id="seahorseProtection" placeholder="Чем я заменю это действие или как ослаблю его сегодня?">${escapeHtml(answer.protection)}</textarea>
+    <button class="btn btn-secondary seahorse-commit" id="btnSeahorseCommit" ${canCommit ? '' : 'disabled'}>
+      <i class="fa-solid fa-shield-halved"></i> Защитить новых морских коньков
+    </button>
+  </div>`;
+
+  html += `<div class="seahorse-result ${answer.committed ? 'show' : ''}" id="seahorseResult">
+    <strong>Заповедник защищён.</strong>
+    <span>Сегодня я создаю среду, где новым клеткам гиппокампа легче вырасти.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 22: Популяция АНТов --- */
+function renderAntPopulation() {
+  const answer = normalizeAntPopulationAnswer();
+  const requiredThoughts = getRequiredAntThoughtCount(answer);
+  const filledThoughts = getFilledAntThoughtCount(answer);
+  const canJournal = answer.populationSet && answer.areas.length > 0;
+  const canCommit = canJournal && filledThoughts >= requiredThoughts && answer.observation.trim();
+
+  let html = `<div class="ant-task" style="--ant-level:${answer.population};margin-top:12px">`;
+  html += `<div class="ant-habitat" aria-label="Популяция автоматических негативных мыслей">
+    <div class="anteater-mark" aria-hidden="true">
+      <svg viewBox="0 0 240 120" role="img">
+        <path class="anteater-body" d="M42 70c8-27 37-43 70-39 20 2 37 10 50 24l50 4c11 1 17 7 17 15 0 7-6 12-16 12h-46c-13 14-32 22-54 22-37 0-64-15-71-38z"/>
+        <path class="anteater-nose" d="M158 56c22-21 48-29 70-25 7 1 10 8 5 13-13 13-38 21-70 24z"/>
+        <circle class="anteater-eye" cx="123" cy="52" r="4"/>
+        <path class="anteater-leg" d="M76 91v17M122 94v17" />
+      </svg>
+    </div>
+    <div class="ant-field" aria-hidden="true">
+      ${Array.from({length:10}, (_, index) => `<span class="${index < answer.population ? 'active' : ''}" style="--ant-i:${index}"></span>`).join('')}
+    </div>
+    <div class="ant-counter">
+      <strong id="antPopulationValue">${answer.population}</strong>
+      <span>из 10 АНТов сейчас</span>
+    </div>
+  </div>`;
+
+  html += `<div class="ant-slider-panel">
+    <label for="antPopulationSlider">Какова популяция АНТов в моей голове?</label>
+    <div class="slider-row">
+      <input type="range" id="antPopulationSlider" min="0" max="10" value="${answer.population}">
+      <div class="slider-val" id="antPopulationNumber">${answer.population}</div>
+    </div>
+    <div class="ant-population-note" id="antPopulationNote">${escapeHtml(getAntPopulationLabel(answer))}</div>
+  </div>`;
+
+  html += '<div class="ant-areas"><div class="answer-label">Где АНТы появляются чаще?</div><div class="tags-wrap">';
+  ANT_AREAS.forEach(area => {
+    html += `<button type="button" class="ant-area-chip ${answer.areas.includes(area.id) ? 'selected' : ''}" data-ant-area="${area.id}">
+      <i class="fa-solid ${area.icon}"></i><span>${area.name}</span>
+    </button>`;
+  });
+  html += `</div><div class="ant-progress"><strong id="antAreaCount">${answer.areas.length}</strong> области выбрано. Можно выбрать до 3.</div></div>`;
+
+  html += `<div class="ant-journal ${canJournal ? 'show' : ''}" id="antJournal">
+    <div class="ant-journal-head">
+      <strong><i class="fa-solid fa-pen"></i> Дневник АНТов</strong>
+      <span>Нужно записать <b id="antRequiredCount">${requiredThoughts}</b>; готово <b id="antFilledCount">${filledThoughts}</b></span>
+    </div>
+    ${answer.thoughts.map((thought, index) => `<div class="ant-thought-card ${thought.text.trim() && thought.type ? 'complete' : ''}">
+      <div class="ant-thought-title">
+        <span>${index + 1}</span>
+        <strong>Автоматическая негативная мысль</strong>
+      </div>
+      <textarea class="input-field ant-thought-text" data-ant-thought="${index}" placeholder="Запишите мысль так, как она пришла...">${escapeHtml(thought.text)}</textarea>
+      <div class="ant-type-options" role="group" aria-label="Это факт или мысль?">
+        ${ANT_THOUGHT_TYPES.map(type => `<button type="button" class="${thought.type === type.id ? 'selected' : ''}" data-ant-type="${type.id}" data-ant-type-idx="${index}">
+          <i class="fa-solid ${type.icon}"></i><span>${type.name}</span>
+        </button>`).join('')}
+      </div>
+    </div>`).join('')}
+    <textarea class="input-field" id="antObservation" placeholder="Что я замечаю о своей популяции АНТов?">${escapeHtml(answer.observation)}</textarea>
+    <button class="btn btn-secondary ant-commit" id="btnAntCommit" ${canCommit ? '' : 'disabled'}>
+      <i class="fa-solid fa-magnifying-glass"></i> Позвать муравьеда
+    </button>
+  </div>`;
+
+  html += `<div class="ant-result ${answer.committed ? 'show' : ''}" id="antResult">
+    <strong>Муравьед на месте.</strong>
+    <span>Я не обязан верить каждой мысли. Сегодня я начинаю их замечать и записывать.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 23: Пингвин Фредди --- */
+function renderPenguinPraise() {
+  const answer = normalizePenguinPraiseAnswer();
+  const completeCount = getPenguinCompleteCount(answer);
+  const hasIncomplete = hasIncompletePenguinPerson(answer);
+  const canChooseRule = completeCount > 0;
+  const canCommit = canChooseRule && !hasIncomplete && answer.rule;
+  const stageLight = 0.38 + completeCount * 0.24;
+
+  let html = `<div class="penguin-task" style="--fish-count:${completeCount};--stage-light:${stageLight};margin-top:12px">`;
+  html += `<div class="penguin-stage" aria-label="Пингвин Фредди и рыбки внимания">
+    <div class="penguin-spotlight"></div>
+    <div class="penguin-mark" aria-hidden="true">
+      <svg viewBox="0 0 180 160" role="img">
+        <ellipse class="penguin-shadow" cx="90" cy="143" rx="50" ry="9"/>
+        <path class="penguin-body" d="M91 18c-31 0-53 28-53 67 0 35 20 62 53 62s53-27 53-62c0-39-22-67-53-67z"/>
+        <path class="penguin-belly" d="M91 46c-21 0-35 22-35 52 0 25 13 42 35 42s35-17 35-42c0-30-14-52-35-52z"/>
+        <path class="penguin-wing left" d="M45 72c-17 12-25 30-19 41 12-5 22-18 27-37z"/>
+        <path class="penguin-wing right" d="M135 72c17 12 25 30 19 41-12-5-22-18-27-37z"/>
+        <circle class="penguin-eye" cx="74" cy="47" r="4"/>
+        <circle class="penguin-eye" cx="108" cy="47" r="4"/>
+        <path class="penguin-beak" d="M86 56h12l-6 8z"/>
+        <path class="penguin-foot left" d="M67 143c-10 2-18 6-22 12 12 3 24 1 31-6z"/>
+        <path class="penguin-foot right" d="M113 143c10 2 18 6 22 12-12 3-24 1-31-6z"/>
+      </svg>
+    </div>
+    <div class="penguin-fish" aria-hidden="true">
+      ${[0,1].map(index => `<span class="${index < completeCount ? 'active' : ''}" style="--fish-i:${index}"><i class="fa-solid fa-fish"></i></span>`).join('')}
+    </div>
+    <div class="penguin-counter">
+      <strong id="penguinFishCount">${completeCount}</strong>
+      <span>из 2 рыбок внимания готовы</span>
+    </div>
+  </div>`;
+
+  html += '<div class="penguin-people">';
+  answer.people.forEach((person, index) => {
+    const started = isPenguinPersonStarted(person);
+    const complete = isPenguinPersonComplete(person);
+    html += `<div class="penguin-person-card ${started ? 'started' : ''} ${complete ? 'complete' : ''}" data-penguin-card="${index}">
+      <div class="penguin-person-head">
+        <span>${index + 1}</span>
+        <strong>${index === 0 ? 'Первый человек' : 'Второй человек'}</strong>
+        ${index === 1 ? '<em>по желанию</em>' : ''}
+      </div>
+      <input class="input-field penguin-name" data-penguin-name="${index}" placeholder="Кого я замечу сегодня?" value="${escapeHtml(person.name)}">
+      <textarea class="input-field penguin-quality" data-penguin-quality="${index}" placeholder="Что мне в этом человеке нравится?">${escapeHtml(person.quality)}</textarea>
+      <div class="penguin-methods" role="group" aria-label="Способ внимания">
+        ${PENGUIN_ATTENTION_METHODS.map(method => `<button type="button" class="${person.method === method.id ? 'selected' : ''}" data-penguin-method="${method.id}" data-penguin-method-idx="${index}">
+          <i class="fa-solid ${method.icon}"></i><span>${method.name}</span>
+        </button>`).join('')}
+      </div>
+      <textarea class="input-field penguin-action" data-penguin-action="${index}" placeholder="Как именно я это скажу или покажу?">${escapeHtml(person.action)}</textarea>
+      ${index === 1 ? '<button type="button" class="btn-back penguin-clear" id="btnPenguinClearSecond"><i class="fa-solid fa-eraser"></i> Очистить вторую карточку</button>' : ''}
+    </div>`;
+  });
+  html += '</div>';
+
+  html += `<div class="penguin-rule ${canChooseRule ? 'show' : ''}" id="penguinRule">
+    <strong><i class="fa-solid fa-compass"></i> Правило внимания на день</strong>
+    <div class="penguin-rule-options" role="group" aria-label="Правило внимания">
+      ${PENGUIN_ATTENTION_RULES.map(rule => `<button type="button" class="${answer.rule === rule.id ? 'selected' : ''}" data-penguin-rule="${rule.id}">
+        <i class="fa-solid ${rule.icon}"></i><span>${rule.name}</span>
+      </button>`).join('')}
+    </div>
+    <div class="penguin-hint ${hasIncomplete ? 'show' : ''}" id="penguinHint">Если вы начали вторую карточку, завершите её или очистите поля.</div>
+    <button class="btn btn-secondary penguin-commit" id="btnPenguinCommit" ${canCommit ? '' : 'disabled'}>
+      <i class="fa-solid fa-fish"></i> Покормить хорошее вниманием
+    </button>
+  </div>`;
+
+  html += `<div class="penguin-result ${answer.committed ? 'show' : ''}" id="penguinResult">
+    <strong>Хорошее замечено.</strong>
+    <span>Сегодня я тренирую внимание видеть то, что хочу укрепить.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 24: Бабочки смысла --- */
+function renderButterflyPurpose() {
+  const answer = normalizeButterflyPurposeAnswer();
+  const filledCount = getButterflyFilledCount(answer);
+  const canChooseValues = filledCount >= 3;
+  const canCommit = canChooseValues && answer.values.length >= 1 && answer.action.trim();
+
+  let html = `<div class="butterfly-task" style="--butterfly-fill:${filledCount};margin-top:12px">`;
+  html += `<div class="butterfly-sky" aria-label="Карта трансформации и смысла">
+    <div class="butterfly-sun"></div>
+    <div class="butterfly-path"></div>
+    <div class="butterflies" aria-hidden="true">
+      ${Array.from({length:8}, (_, index) => `<span class="${index < filledCount ? 'active' : ''}" style="--butterfly-i:${index}">
+        <i class="fa-solid fa-feather"></i>
+      </span>`).join('')}
+    </div>
+    <div class="butterfly-counter">
+      <strong id="butterflyFilledCount">${filledCount}</strong>
+      <span>из 3 ответов для карты смысла готовы</span>
+    </div>
+  </div>`;
+
+  html += `<div class="butterfly-question-picker">
+    <div class="answer-label">Какие вопросы сейчас звучат внутри?</div>
+    <div class="butterfly-question-grid">
+      ${BUTTERFLY_PURPOSE_QUESTIONS.map(question => `<button type="button" class="butterfly-question ${answer.questions.includes(question.id) ? 'selected' : ''}" data-butterfly-question="${question.id}">
+        <i class="fa-solid ${question.icon}"></i><span>${question.text}</span>
+      </button>`).join('')}
+    </div>
+    <div class="butterfly-progress"><strong id="butterflyQuestionCount">${answer.questions.length}</strong> вопроса выбрано. Минимум для завершения — 3.</div>
+  </div>`;
+
+  html += '<div class="butterfly-reflections">';
+  if (!answer.questions.length) {
+    html += '<div class="empty-hint">Выберите вопросы из урока, над которыми хочется остановиться сегодня.</div>';
+  } else {
+    answer.questions.forEach(questionId => {
+      const question = BUTTERFLY_PURPOSE_QUESTIONS.find(item => item.id === questionId);
+      const response = answer.responses[questionId] || '';
+      html += `<div class="butterfly-reflection-card ${response.trim() ? 'complete' : ''}" data-butterfly-card="${question.id}">
+        <div class="butterfly-card-head">
+          <span><i class="fa-solid ${question.icon}"></i></span>
+          <strong>${question.text}</strong>
+        </div>
+        <textarea class="input-field butterfly-response" data-butterfly-response="${question.id}" placeholder="Мой честный ответ сейчас...">${escapeHtml(response)}</textarea>
+      </div>`;
+    });
+  }
+  html += '</div>';
+
+  html += `<div class="butterfly-values ${canChooseValues ? 'show' : ''}" id="butterflyValues">
+    <strong><i class="fa-solid fa-gem"></i> Что проявилось как ценность?</strong>
+    <div class="butterfly-value-grid">
+      ${BUTTERFLY_VALUES.map(value => `<button type="button" class="${answer.values.includes(value.id) ? 'selected' : ''}" data-butterfly-value="${value.id}">
+        <i class="fa-solid ${value.icon}"></i><span>${value.name}</span>
+      </button>`).join('')}
+    </div>
+    <div class="butterfly-progress"><strong id="butterflyValueCount">${answer.values.length}</strong> ценности выбрано. Можно выбрать до 4.</div>
+    <textarea class="input-field" id="butterflyAction" placeholder="Один осмысленный поступок сегодня...">${escapeHtml(answer.action)}</textarea>
+    <button class="btn btn-secondary butterfly-commit" id="btnButterflyCommit" ${canCommit ? '' : 'disabled'}>
+      <i class="fa-solid fa-paper-plane"></i> Выпустить бабочку
+    </button>
+  </div>`;
+
+  html += `<div class="butterfly-result ${answer.committed ? 'show' : ''}" id="butterflyResult">
+    <strong>Бабочка выпущена.</strong>
+    <span>Я не только думаю о смысле — я делаю один маленький выбор из него сегодня.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
 /* =========================================
    ИНИЦИАЛИЗАЦИЯ ЗАДАНИЙ (ПРИВЯЗКА СОБЫТИЙ)
    ========================================= */
@@ -1274,6 +2080,12 @@ function initDayTask(dayId, mode) {
       case 'brainStart': initBrainStart(); break;
       case 'healthyRhythm': initHealthyRhythm(); break;
       case 'automaticPhase': initAutomaticPhase(); break;
+      case 'healthMetrics': initHealthMetrics(); break;
+      case 'fourCircles': initFourCircles(); break;
+      case 'seahorseReserve': initSeahorseReserve(); break;
+      case 'antPopulation': initAntPopulation(); break;
+      case 'penguinPraise': initPenguinPraise(); break;
+      case 'butterflyPurpose': initButterflyPurpose(); break;
     }
   }
 }
@@ -2293,4 +3105,718 @@ function initAutomaticPhase() {
   });
 
   updateAutomaticPhaseState();
+}
+
+function initHealthMetrics() {
+  normalizeHealthMetricsAnswer();
+
+  function clearMetricsCommit() {
+    state.answers.day19.committed = false;
+    const result = document.getElementById('metricsResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updateHealthMetricsState() {
+    const answer = state.answers.day19;
+    const selectedMetricIds = Object.keys(answer.statuses);
+    const fill = Math.min(100, Math.round((selectedMetricIds.length / HEALTH_METRICS.length) * 100));
+    const task = document.querySelector('.health-metrics-task');
+    if (task) task.style.setProperty('--metrics-fill', `${fill}%`);
+    document.querySelectorAll('.metric-card').forEach(card => {
+      const metricId = card.dataset.metricCard;
+      card.classList.toggle('selected', Boolean(answer.statuses[metricId]));
+    });
+    document.querySelectorAll('[data-metric-status]').forEach(button => {
+      const metricId = button.dataset.metricId;
+      button.classList.toggle('selected', answer.statuses[metricId] === button.dataset.metricStatus);
+    });
+    const riskCount = document.getElementById('healthRiskCount');
+    if (riskCount) riskCount.textContent = answer.risks.length;
+    document.querySelectorAll('[data-health-risk]').forEach(button => {
+      button.classList.toggle('selected', answer.risks.includes(button.dataset.healthRisk));
+    });
+    const commitButton = document.getElementById('btnMetricsCommit');
+    if (commitButton) {
+      commitButton.disabled = !(selectedMetricIds.length >= 3 && answer.specialist.trim() && answer.contactWhen.trim() && answer.request.trim());
+    }
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isHealthMetricsReady(answer);
+  }
+
+  document.querySelectorAll('[data-metric-status]').forEach(button => {
+    button.addEventListener('click', () => {
+      const metricId = button.dataset.metricId;
+      const status = button.dataset.metricStatus;
+      if (state.answers.day19.statuses[metricId] === status) {
+        delete state.answers.day19.statuses[metricId];
+        delete state.answers.day19.values[metricId];
+      } else {
+        state.answers.day19.statuses[metricId] = status;
+        if (status !== 'know') delete state.answers.day19.values[metricId];
+      }
+      clearMetricsCommit();
+      saveState();
+      render();
+    });
+  });
+
+  document.querySelectorAll('.metric-value').forEach(input => {
+    input.addEventListener('input', e => {
+      state.answers.day19.values[e.target.dataset.metricValue] = e.target.value;
+      saveState();
+    });
+  });
+
+  document.querySelectorAll('[data-health-risk]').forEach(button => {
+    button.addEventListener('click', () => {
+      const riskId = button.dataset.healthRisk;
+      const index = state.answers.day19.risks.indexOf(riskId);
+      if (index >= 0) state.answers.day19.risks.splice(index, 1);
+      else state.answers.day19.risks.push(riskId);
+      saveState();
+      updateHealthMetricsState();
+    });
+  });
+
+  const specialist = document.getElementById('metricsSpecialist');
+  if (specialist) specialist.addEventListener('input', e => {
+    state.answers.day19.specialist = e.target.value;
+    clearMetricsCommit();
+    saveState();
+    updateHealthMetricsState();
+  });
+  const when = document.getElementById('metricsWhen');
+  if (when) when.addEventListener('input', e => {
+    state.answers.day19.contactWhen = e.target.value;
+    clearMetricsCommit();
+    saveState();
+    updateHealthMetricsState();
+  });
+  const request = document.getElementById('metricsRequest');
+  if (request) request.addEventListener('input', e => {
+    state.answers.day19.request = e.target.value;
+    clearMetricsCommit();
+    saveState();
+    updateHealthMetricsState();
+  });
+
+  const commitButton = document.getElementById('btnMetricsCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day19;
+    const canCommit = Object.keys(answer.statuses).length >= 3 && answer.specialist.trim() && answer.contactWhen.trim() && answer.request.trim();
+    if (!canCommit) {
+      showToast('Выберите минимум три показателя и заполните следующий шаг', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updateHealthMetricsState();
+    const result = document.getElementById('metricsResult');
+    if (result) result.classList.add('show');
+    showToast('План измерений зафиксирован');
+  });
+
+  updateHealthMetricsState();
+}
+
+function initFourCircles() {
+  normalizeFourCirclesAnswer();
+
+  function clearFourCirclesCommit() {
+    state.answers.day20.committed = false;
+    const result = document.getElementById('fourCirclesResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updateFourCirclesState() {
+    const answer = state.answers.day20;
+    const filledCount = getFourCirclesFilledCount(answer);
+    const canFocus = filledCount === FOUR_CIRCLES.length;
+    const averageRating = Math.round(FOUR_CIRCLES.reduce((sum, circle) => sum + answer.ratings[circle.id], 0) / FOUR_CIRCLES.length * 10) / 10;
+    const task = document.querySelector('.four-circles-task');
+    if (task) task.style.setProperty('--circle-fill', `${filledCount * 25}%`);
+    document.querySelectorAll('.four-circle-card').forEach(card => {
+      const circleId = card.dataset.fourCircleCard;
+      const complete = answer.strengths[circleId].trim() && answer.vulnerabilities[circleId].trim();
+      card.classList.toggle('complete', complete);
+    });
+    document.querySelectorAll('.four-circle-node').forEach((node, index) => {
+      const circle = FOUR_CIRCLES[index];
+      const complete = answer.strengths[circle.id].trim() && answer.vulnerabilities[circle.id].trim();
+      node.classList.toggle('complete', complete);
+    });
+    document.querySelectorAll('[data-four-rating-val]').forEach(value => {
+      value.textContent = answer.ratings[value.dataset.fourRatingVal] || 3;
+    });
+    document.querySelectorAll('[data-four-focus]').forEach(button => {
+      button.classList.toggle('selected', button.dataset.fourFocus === answer.focus);
+    });
+    const filled = document.getElementById('fourCirclesFilled');
+    if (filled) filled.textContent = filledCount;
+    const average = document.getElementById('fourCirclesAverage');
+    if (average) average.textContent = averageRating;
+    const focusBlock = document.getElementById('fourCirclesFocus');
+    if (focusBlock) focusBlock.classList.toggle('show', canFocus);
+    const commitButton = document.getElementById('btnFourCirclesCommit');
+    if (commitButton) commitButton.disabled = !(canFocus && answer.focus && answer.action.trim());
+    const result = document.getElementById('fourCirclesResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isFourCirclesReady(answer);
+  }
+
+  document.querySelectorAll('[data-four-rating]').forEach(slider => {
+    slider.addEventListener('input', e => {
+      state.answers.day20.ratings[e.target.dataset.fourRating] = Number(e.target.value);
+      clearFourCirclesCommit();
+      saveState();
+      updateFourCirclesState();
+    });
+  });
+
+  document.querySelectorAll('.four-strength').forEach(textarea => {
+    textarea.addEventListener('input', e => {
+      state.answers.day20.strengths[e.target.dataset.fourStrength] = e.target.value;
+      clearFourCirclesCommit();
+      saveState();
+      updateFourCirclesState();
+    });
+  });
+
+  document.querySelectorAll('.four-vulnerability').forEach(textarea => {
+    textarea.addEventListener('input', e => {
+      state.answers.day20.vulnerabilities[e.target.dataset.fourVulnerability] = e.target.value;
+      clearFourCirclesCommit();
+      saveState();
+      updateFourCirclesState();
+    });
+  });
+
+  document.querySelectorAll('[data-four-focus]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day20.focus = button.dataset.fourFocus;
+      clearFourCirclesCommit();
+      saveState();
+      updateFourCirclesState();
+    });
+  });
+
+  const action = document.getElementById('fourCirclesAction');
+  if (action) action.addEventListener('input', e => {
+    state.answers.day20.action = e.target.value;
+    clearFourCirclesCommit();
+    saveState();
+    updateFourCirclesState();
+  });
+
+  const commitButton = document.getElementById('btnFourCirclesCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day20;
+    const canCommit = getFourCirclesFilledCount(answer) === FOUR_CIRCLES.length && answer.focus && answer.action.trim();
+    if (!canCommit) {
+      showToast('Заполните четыре круга и один балансирующий шаг', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updateFourCirclesState();
+    showToast('Карта четырёх кругов собрана');
+  });
+
+  updateFourCirclesState();
+}
+
+function initSeahorseReserve() {
+  normalizeSeahorseReserveAnswer();
+
+  function clearSeahorseCommit() {
+    state.answers.day21.committed = false;
+    const result = document.getElementById('seahorseResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updateSeahorseState() {
+    const answer = state.answers.day21;
+    const nourishCount = getFilledSeahorseCount(answer, 'nourish');
+    const toxicCount = getFilledSeahorseCount(answer, 'toxic');
+    const canPlan = nourishCount === 3 && toxicCount === 3;
+    const canCommit = canPlan && answer.focusToxic && answer.protection.trim();
+    const habitatFill = Math.round(((nourishCount + (3 - toxicCount)) / 6) * 100);
+    const task = document.querySelector('.seahorse-task');
+    if (task) {
+      task.style.setProperty('--habitat-fill', `${habitatFill}%`);
+      task.style.setProperty('--nourish-level', nourishCount);
+      task.style.setProperty('--toxic-level', toxicCount);
+    }
+    document.querySelectorAll('.seahorse-bubbles span').forEach((bubble, index) => {
+      bubble.classList.toggle('active', index < nourishCount * 2);
+    });
+    const nourishCounter = document.getElementById('seahorseNourishCount');
+    if (nourishCounter) nourishCounter.textContent = nourishCount;
+    const toxicCounter = document.getElementById('seahorseToxicCount');
+    if (toxicCounter) toxicCounter.textContent = toxicCount;
+    const plan = document.getElementById('seahorsePlan');
+    if (plan) plan.classList.toggle('show', canPlan);
+    const focus = document.getElementById('seahorseFocus');
+    if (focus) {
+      focus.innerHTML = '<option value="">Выберите из своего списка...</option>' +
+        answer.toxic
+          .filter(item => item.trim())
+          .map(item => `<option value="${escapeHtml(item)}" ${answer.focusToxic === item ? 'selected' : ''}>${escapeHtml(item)}</option>`)
+          .join('');
+      focus.disabled = !canPlan;
+      focus.value = answer.focusToxic;
+    }
+    const commitButton = document.getElementById('btnSeahorseCommit');
+    if (commitButton) commitButton.disabled = !canCommit;
+    const result = document.getElementById('seahorseResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isSeahorseReserveReady(answer);
+  }
+
+  document.querySelectorAll('.seahorse-input').forEach(input => {
+    input.addEventListener('input', e => {
+      const kind = e.target.dataset.seahorseKind;
+      const index = +e.target.dataset.seahorseIdx;
+      state.answers.day21[kind][index] = e.target.value;
+      if (kind === 'toxic' && !state.answers.day21.toxic.includes(state.answers.day21.focusToxic)) {
+        state.answers.day21.focusToxic = '';
+      }
+      clearSeahorseCommit();
+      saveState();
+      updateSeahorseState();
+    });
+  });
+
+  document.querySelectorAll('[data-seahorse-suggestion]').forEach(button => {
+    button.addEventListener('click', () => {
+      const kind = button.dataset.seahorseSuggestionKind;
+      const value = button.dataset.seahorseSuggestion;
+      const answer = state.answers.day21;
+      if (answer[kind].includes(value)) {
+        showToast('Это действие уже есть в списке', 'info');
+        return;
+      }
+      const emptyIndex = answer[kind].findIndex(item => !item.trim());
+      if (emptyIndex === -1) {
+        showToast('Все три поля уже заполнены', 'info');
+        return;
+      }
+      answer[kind][emptyIndex] = value;
+      const input = document.querySelector(`.seahorse-input[data-seahorse-kind="${kind}"][data-seahorse-idx="${emptyIndex}"]`);
+      if (input) input.value = value;
+      clearSeahorseCommit();
+      saveState();
+      updateSeahorseState();
+    });
+  });
+
+  const focus = document.getElementById('seahorseFocus');
+  if (focus) focus.addEventListener('change', e => {
+    state.answers.day21.focusToxic = e.target.value;
+    clearSeahorseCommit();
+    saveState();
+    updateSeahorseState();
+  });
+
+  const protection = document.getElementById('seahorseProtection');
+  if (protection) protection.addEventListener('input', e => {
+    state.answers.day21.protection = e.target.value;
+    clearSeahorseCommit();
+    saveState();
+    updateSeahorseState();
+  });
+
+  const commitButton = document.getElementById('btnSeahorseCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day21;
+    const canCommit = getFilledSeahorseCount(answer, 'nourish') === 3 &&
+      getFilledSeahorseCount(answer, 'toxic') === 3 &&
+      answer.focusToxic &&
+      answer.protection.trim();
+    if (!canCommit) {
+      showToast('Заполните оба списка и защитный шаг', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updateSeahorseState();
+    showToast('Новые морские коньки защищены');
+  });
+
+  updateSeahorseState();
+}
+
+function initAntPopulation() {
+  normalizeAntPopulationAnswer();
+
+  function clearAntCommit() {
+    state.answers.day22.committed = false;
+    const result = document.getElementById('antResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updateAntState() {
+    const answer = state.answers.day22;
+    const requiredThoughts = getRequiredAntThoughtCount(answer);
+    const filledThoughts = getFilledAntThoughtCount(answer);
+    const canJournal = answer.populationSet && answer.areas.length > 0;
+    const canCommit = canJournal && filledThoughts >= requiredThoughts && answer.observation.trim();
+    const task = document.querySelector('.ant-task');
+    if (task) task.style.setProperty('--ant-level', answer.population);
+    const value = document.getElementById('antPopulationValue');
+    if (value) value.textContent = answer.population;
+    const number = document.getElementById('antPopulationNumber');
+    if (number) number.textContent = answer.population;
+    const note = document.getElementById('antPopulationNote');
+    if (note) note.textContent = getAntPopulationLabel(answer);
+    document.querySelectorAll('.ant-field span').forEach((ant, index) => {
+      ant.classList.toggle('active', index < answer.population);
+    });
+    document.querySelectorAll('[data-ant-area]').forEach(button => {
+      button.classList.toggle('selected', answer.areas.includes(button.dataset.antArea));
+    });
+    const areaCount = document.getElementById('antAreaCount');
+    if (areaCount) areaCount.textContent = answer.areas.length;
+    const journal = document.getElementById('antJournal');
+    if (journal) journal.classList.toggle('show', canJournal);
+    const required = document.getElementById('antRequiredCount');
+    if (required) required.textContent = requiredThoughts;
+    const filled = document.getElementById('antFilledCount');
+    if (filled) filled.textContent = filledThoughts;
+    document.querySelectorAll('.ant-thought-card').forEach((card, index) => {
+      const thought = answer.thoughts[index];
+      card.classList.toggle('complete', Boolean(thought && thought.text.trim() && thought.type));
+    });
+    document.querySelectorAll('[data-ant-type]').forEach(button => {
+      const index = Number(button.dataset.antTypeIdx);
+      button.classList.toggle('selected', answer.thoughts[index] && answer.thoughts[index].type === button.dataset.antType);
+    });
+    const commitButton = document.getElementById('btnAntCommit');
+    if (commitButton) commitButton.disabled = !canCommit;
+    const result = document.getElementById('antResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isAntPopulationReady(answer);
+  }
+
+  const populationSlider = document.getElementById('antPopulationSlider');
+  if (populationSlider) populationSlider.addEventListener('input', e => {
+    state.answers.day22.population = Number(e.target.value);
+    state.answers.day22.populationSet = true;
+    clearAntCommit();
+    saveState();
+    updateAntState();
+  });
+
+  document.querySelectorAll('[data-ant-area]').forEach(button => {
+    button.addEventListener('click', () => {
+      const areaId = button.dataset.antArea;
+      const areas = state.answers.day22.areas;
+      const index = areas.indexOf(areaId);
+      if (index >= 0) {
+        areas.splice(index, 1);
+      } else if (areas.length < 3) {
+        areas.push(areaId);
+      } else {
+        showToast('Выберите до трёх областей', 'info');
+        return;
+      }
+      clearAntCommit();
+      saveState();
+      updateAntState();
+    });
+  });
+
+  document.querySelectorAll('.ant-thought-text').forEach(textarea => {
+    textarea.addEventListener('input', e => {
+      state.answers.day22.thoughts[+e.target.dataset.antThought].text = e.target.value;
+      clearAntCommit();
+      saveState();
+      updateAntState();
+    });
+  });
+
+  document.querySelectorAll('[data-ant-type]').forEach(button => {
+    button.addEventListener('click', () => {
+      const index = +button.dataset.antTypeIdx;
+      state.answers.day22.thoughts[index].type = button.dataset.antType;
+      clearAntCommit();
+      saveState();
+      updateAntState();
+    });
+  });
+
+  const observation = document.getElementById('antObservation');
+  if (observation) observation.addEventListener('input', e => {
+    state.answers.day22.observation = e.target.value;
+    clearAntCommit();
+    saveState();
+    updateAntState();
+  });
+
+  const commitButton = document.getElementById('btnAntCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day22;
+    const canCommit = answer.populationSet &&
+      answer.areas.length &&
+      getFilledAntThoughtCount(answer) >= getRequiredAntThoughtCount(answer) &&
+      answer.observation.trim();
+    if (!canCommit) {
+      showToast('Оцените популяцию, выберите области и заполните дневник', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updateAntState();
+    showToast('Популяция АНТов записана');
+  });
+
+  updateAntState();
+}
+
+function initPenguinPraise() {
+  normalizePenguinPraiseAnswer();
+
+  function clearPenguinCommit() {
+    state.answers.day23.committed = false;
+    const result = document.getElementById('penguinResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updatePenguinState() {
+    const answer = state.answers.day23;
+    const completeCount = getPenguinCompleteCount(answer);
+    const hasIncomplete = hasIncompletePenguinPerson(answer);
+    const canChooseRule = completeCount > 0;
+    const canCommit = canChooseRule && !hasIncomplete && answer.rule;
+    const task = document.querySelector('.penguin-task');
+    if (task) {
+      task.style.setProperty('--fish-count', completeCount);
+      task.style.setProperty('--stage-light', 0.38 + completeCount * 0.24);
+    }
+    const fishCount = document.getElementById('penguinFishCount');
+    if (fishCount) fishCount.textContent = completeCount;
+    document.querySelectorAll('.penguin-fish span').forEach((fish, index) => {
+      fish.classList.toggle('active', index < completeCount);
+    });
+    document.querySelectorAll('.penguin-person-card').forEach((card, index) => {
+      const person = answer.people[index];
+      card.classList.toggle('started', isPenguinPersonStarted(person));
+      card.classList.toggle('complete', isPenguinPersonComplete(person));
+    });
+    document.querySelectorAll('[data-penguin-method]').forEach(button => {
+      const index = Number(button.dataset.penguinMethodIdx);
+      button.classList.toggle('selected', answer.people[index].method === button.dataset.penguinMethod);
+    });
+    const rule = document.getElementById('penguinRule');
+    if (rule) rule.classList.toggle('show', canChooseRule);
+    document.querySelectorAll('[data-penguin-rule]').forEach(button => {
+      button.classList.toggle('selected', answer.rule === button.dataset.penguinRule);
+    });
+    const hint = document.getElementById('penguinHint');
+    if (hint) hint.classList.toggle('show', hasIncomplete);
+    const commitButton = document.getElementById('btnPenguinCommit');
+    if (commitButton) commitButton.disabled = !canCommit;
+    const result = document.getElementById('penguinResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isPenguinPraiseReady(answer);
+  }
+
+  document.querySelectorAll('.penguin-name').forEach(input => {
+    input.addEventListener('input', e => {
+      state.answers.day23.people[+e.target.dataset.penguinName].name = e.target.value;
+      clearPenguinCommit();
+      saveState();
+      updatePenguinState();
+    });
+  });
+
+  document.querySelectorAll('.penguin-quality').forEach(textarea => {
+    textarea.addEventListener('input', e => {
+      state.answers.day23.people[+e.target.dataset.penguinQuality].quality = e.target.value;
+      clearPenguinCommit();
+      saveState();
+      updatePenguinState();
+    });
+  });
+
+  document.querySelectorAll('[data-penguin-method]').forEach(button => {
+    button.addEventListener('click', () => {
+      const index = +button.dataset.penguinMethodIdx;
+      state.answers.day23.people[index].method = button.dataset.penguinMethod;
+      clearPenguinCommit();
+      saveState();
+      updatePenguinState();
+    });
+  });
+
+  document.querySelectorAll('.penguin-action').forEach(textarea => {
+    textarea.addEventListener('input', e => {
+      state.answers.day23.people[+e.target.dataset.penguinAction].action = e.target.value;
+      clearPenguinCommit();
+      saveState();
+      updatePenguinState();
+    });
+  });
+
+  const clearSecond = document.getElementById('btnPenguinClearSecond');
+  if (clearSecond) clearSecond.addEventListener('click', () => {
+    state.answers.day23.people[1] = {name:'', quality:'', method:'', action:''};
+    const name = document.querySelector('.penguin-name[data-penguin-name="1"]');
+    const quality = document.querySelector('.penguin-quality[data-penguin-quality="1"]');
+    const action = document.querySelector('.penguin-action[data-penguin-action="1"]');
+    if (name) name.value = '';
+    if (quality) quality.value = '';
+    if (action) action.value = '';
+    clearPenguinCommit();
+    saveState();
+    updatePenguinState();
+  });
+
+  document.querySelectorAll('[data-penguin-rule]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day23.rule = button.dataset.penguinRule;
+      clearPenguinCommit();
+      saveState();
+      updatePenguinState();
+    });
+  });
+
+  const commitButton = document.getElementById('btnPenguinCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day23;
+    const canCommit = getPenguinCompleteCount(answer) >= 1 && !hasIncompletePenguinPerson(answer) && answer.rule;
+    if (!canCommit) {
+      showToast('Заполните хотя бы одного человека, способ внимания и правило дня', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updatePenguinState();
+    showToast('Хорошее внимание зафиксировано');
+  });
+
+  updatePenguinState();
+}
+
+function initButterflyPurpose() {
+  normalizeButterflyPurposeAnswer();
+
+  function clearButterflyCommit() {
+    state.answers.day24.committed = false;
+    const result = document.getElementById('butterflyResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updateButterflyState() {
+    const answer = state.answers.day24;
+    const filledCount = getButterflyFilledCount(answer);
+    const canChooseValues = filledCount >= 3;
+    const canCommit = canChooseValues && answer.values.length >= 1 && answer.action.trim();
+    const task = document.querySelector('.butterfly-task');
+    if (task) task.style.setProperty('--butterfly-fill', filledCount);
+    const filled = document.getElementById('butterflyFilledCount');
+    if (filled) filled.textContent = filledCount;
+    const questionCount = document.getElementById('butterflyQuestionCount');
+    if (questionCount) questionCount.textContent = answer.questions.length;
+    document.querySelectorAll('.butterflies span').forEach((butterfly, index) => {
+      butterfly.classList.toggle('active', index < filledCount);
+    });
+    document.querySelectorAll('[data-butterfly-question]').forEach(button => {
+      button.classList.toggle('selected', answer.questions.includes(button.dataset.butterflyQuestion));
+    });
+    document.querySelectorAll('.butterfly-reflection-card').forEach(card => {
+      const questionId = card.dataset.butterflyCard;
+      card.classList.toggle('complete', Boolean(answer.responses[questionId] && answer.responses[questionId].trim()));
+    });
+    const values = document.getElementById('butterflyValues');
+    if (values) values.classList.toggle('show', canChooseValues);
+    document.querySelectorAll('[data-butterfly-value]').forEach(button => {
+      button.classList.toggle('selected', answer.values.includes(button.dataset.butterflyValue));
+    });
+    const valueCount = document.getElementById('butterflyValueCount');
+    if (valueCount) valueCount.textContent = answer.values.length;
+    const commitButton = document.getElementById('btnButterflyCommit');
+    if (commitButton) commitButton.disabled = !canCommit;
+    const result = document.getElementById('butterflyResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isButterflyPurposeReady(answer);
+  }
+
+  document.querySelectorAll('[data-butterfly-question]').forEach(button => {
+    button.addEventListener('click', () => {
+      const questionId = button.dataset.butterflyQuestion;
+      const questions = state.answers.day24.questions;
+      const index = questions.indexOf(questionId);
+      if (index >= 0) {
+        questions.splice(index, 1);
+        delete state.answers.day24.responses[questionId];
+      } else {
+        questions.push(questionId);
+        state.answers.day24.responses[questionId] = '';
+      }
+      clearButterflyCommit();
+      saveState();
+      render();
+    });
+  });
+
+  document.querySelectorAll('.butterfly-response').forEach(textarea => {
+    textarea.addEventListener('input', e => {
+      state.answers.day24.responses[e.target.dataset.butterflyResponse] = e.target.value;
+      clearButterflyCommit();
+      saveState();
+      updateButterflyState();
+    });
+  });
+
+  document.querySelectorAll('[data-butterfly-value]').forEach(button => {
+    button.addEventListener('click', () => {
+      const valueId = button.dataset.butterflyValue;
+      const values = state.answers.day24.values;
+      const index = values.indexOf(valueId);
+      if (index >= 0) {
+        values.splice(index, 1);
+      } else if (values.length < 4) {
+        values.push(valueId);
+      } else {
+        showToast('Выберите до четырёх ценностей', 'info');
+        return;
+      }
+      clearButterflyCommit();
+      saveState();
+      updateButterflyState();
+    });
+  });
+
+  const action = document.getElementById('butterflyAction');
+  if (action) action.addEventListener('input', e => {
+    state.answers.day24.action = e.target.value;
+    clearButterflyCommit();
+    saveState();
+    updateButterflyState();
+  });
+
+  const commitButton = document.getElementById('btnButterflyCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day24;
+    const canCommit = answer.questions.length >= 3 &&
+      getButterflyFilledCount(answer) >= 3 &&
+      answer.values.length >= 1 &&
+      answer.action.trim();
+    if (!canCommit) {
+      showToast('Ответьте минимум на три вопроса, выберите ценность и поступок', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updateButterflyState();
+    showToast('Осмысленный поступок зафиксирован');
+  });
+
+  updateButterflyState();
 }
