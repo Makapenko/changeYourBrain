@@ -172,6 +172,7 @@ textarea.input-field { resize: vertical; min-height: 100px; line-height: 1.6; }
   position: relative; width: 100%; min-height: 70px;
   transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.4,0,0.2,1);
 }
+.envelope:not(.sealed-envelope) { min-height: 98px; }
 .envelope.flipped { transform: rotateY(180deg); }
 .env-front, .env-back {
   position: absolute; top: 0; left: 0; width: 100%; height: 100%;
@@ -278,6 +279,13 @@ textarea.input-field { resize: vertical; min-height: 100px; line-height: 1.6; }
   font-size: 0.9rem; line-height: 1.6; color: var(--accent);
 }
 .judgment-back .new-view strong { color: var(--accent2); }
+.judgment-toggle-row {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+}
+.judgment-toggle-label {
+  flex: 1; min-width: 0; font-size: 0.82rem; line-height: 1.25; color: var(--muted);
+}
+.judgment-toggle-row .toggle { flex-shrink: 0; }
 .j-how-wrap {
   max-height: 0; overflow: hidden; opacity: 0; transform: translateY(-4px);
   transition: max-height 0.28s ease, opacity 0.22s ease, transform 0.28s ease, margin 0.28s ease;
@@ -289,7 +297,7 @@ textarea.input-field { resize: vertical; min-height: 100px; line-height: 1.6; }
 /* Карточки достижений (День 4) */
 .achievement-card {
   background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-  padding: 18px; margin-bottom: 14px; transition: all 0.4s; position: relative; overflow: hidden;
+  padding: 18px 58px 18px 18px; margin-bottom: 14px; transition: all 0.4s; position: relative; overflow: hidden;
 }
 .achievement-card.alive {
   border-color: rgba(212,148,58,0.3);
@@ -298,7 +306,7 @@ textarea.input-field { resize: vertical; min-height: 100px; line-height: 1.6; }
 .achievement-brain {
   position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.18);
-  background: rgba(255,255,255,0.04); transition: all 0.3s;
+  background: rgba(255,255,255,0.04); transition: all 0.3s; z-index: 1; pointer-events: none;
 }
 .achievement-card.alive .achievement-brain {
   color: #0B0B0E; background: var(--accent); box-shadow: 0 0 18px var(--accent-glow);
@@ -379,7 +387,7 @@ textarea.input-field { resize: vertical; min-height: 100px; line-height: 1.6; }
 
 /* BRIGHT MINDS (День 7) */
 .risk-item {
-  padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
 }
 .risk-item:last-child { border-bottom: none; }
 .risk-row { display: flex; align-items: center; gap: 12px; }
@@ -392,9 +400,8 @@ textarea.input-field { resize: vertical; min-height: 100px; line-height: 1.6; }
 .risk-copy { flex: 1; min-width: 0; }
 .risk-name { font-size: 0.88rem; font-weight: 600; }
 .risk-desc {
-  display: none; margin-top: 5px; color: var(--muted); font-size: 0.78rem; line-height: 1.45;
+  display: block; margin-top: 5px; color: var(--muted); font-size: 0.78rem; line-height: 1.45;
 }
-.risk-item.expanded .risk-desc { display: block; animation: fadeUp 0.25s ease; }
 .risk-toggle { flex-shrink: 0; }
 .radar-wrap { margin-top: 20px; text-align: center; }
 .radar-wrap svg { max-width: 260px; width: 100%; }

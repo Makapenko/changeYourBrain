@@ -92,11 +92,11 @@ function normalizeAchievementsAnswer() {
 }
 
 function normalizeBrightMindsAnswer() {
-  if (!state.answers.day7) state.answers.day7 = { risks: Array(11).fill(false), expanded: null };
+  if (!state.answers.day7) state.answers.day7 = { risks: Array(11).fill(false) };
   if (!Array.isArray(state.answers.day7.risks)) state.answers.day7.risks = Array(11).fill(false);
   state.answers.day7.risks = state.answers.day7.risks.slice(0, 11).map(Boolean);
   while (state.answers.day7.risks.length < 11) state.answers.day7.risks.push(false);
-  if (typeof state.answers.day7.expanded !== 'number') state.answers.day7.expanded = null;
+  delete state.answers.day7.expanded;
   return state.answers.day7;
 }
 
@@ -912,8 +912,8 @@ function renderJudgment() {
         <div class="judgment-front">
           <input class="input-field j-name" data-idx="${i}" placeholder="Кто это?" value="${escapeHtml(p.name)}" style="margin-bottom:8px">
           <input class="input-field j-judgment" data-idx="${i}" placeholder="В чём вы его осуждаете?" value="${escapeHtml(p.judgment)}" style="margin-bottom:8px">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-            <span style="font-size:0.82rem;color:var(--muted);white-space:nowrap">Может ли это быть связано с работой мозга?</span>
+          <div class="judgment-toggle-row">
+            <span class="judgment-toggle-label">Может ли это быть связано с работой мозга?</span>
             <button class="toggle ${p.hasBrainIssue?'on':''}" data-idx="${i}" aria-label="Проблема с мозгом"></button>
           </div>
           <div class="j-how-wrap ${p.hasBrainIssue ? 'show' : ''}">
@@ -994,14 +994,21 @@ function renderBrightMinds() {
   const answer = normalizeBrightMindsAnswer();
   let html = '<div style="margin-top:12px">';
   BRIGHT_MINDS_FACTORS.forEach((b, i) => {
-    html += `<div class="risk-item ${answer.risks[i] ? 'on' : ''} ${answer.expanded === i ? 'expanded' : ''}" data-ridx="${i}">
+    html += `<div class="risk-item ${answer.risks[i] ? 'on' : ''}" data-ridx="${i}">
       <div class="risk-row">
         <div class="risk-letter">${b.letter}</div>
         <div class="risk-copy"><div class="risk-name">${b.name}</div><div class="risk-desc">${b.desc}</div></div>
-        <button class="toggle risk-toggle ${answer.risks[i] ? 'on' : ''}" data-ridx="${i}" aria-label="${b.name}"></button>
+        <button type="button" class="toggle risk-toggle ${answer.risks[i] ? 'on' : ''}" data-ridx="${i}" aria-label="${b.name}"></button>
       </div>
     </div>`;
   });
+  html += renderBrightMindsRadar(answer);
+  html += renderBrightMindsSummary(answer);
+  html += '</div>';
+  return html;
+}
+
+function renderBrightMindsRadar(answer) {
   // Радарная диаграмма
   const cx = 100, cy = 100, r = 75;
   let gridLines = '';
@@ -1033,16 +1040,16 @@ function renderBrightMinds() {
       dataDots += `<circle cx="${cx + dr * Math.cos(a)}" cy="${cy + dr * Math.sin(a)}" r="3" fill="var(--accent)"/>`;
     }
   }
-  const riskCount = answer.risks.filter(Boolean).length;
-
-  html += `<div class="radar-wrap"><svg viewBox="0 0 200 200">
+  return `<div class="radar-wrap"><svg viewBox="0 0 200 200">
     ${gridLines}${axisLines}
     <polygon points="${dataPoints.join(' ')}" fill="rgba(212,148,58,0.15)" stroke="var(--accent)" stroke-width="1.5"/>
     ${dataDots}
   </svg></div>`;
-  html += `<div class="risk-summary">У вас ${riskCount} из 11 факторов риска. Мы разберём каждый из них в ближайшие дни.</div>`;
-  html += '</div>';
-  return html;
+}
+
+function renderBrightMindsSummary(answer) {
+  const riskCount = answer.risks.filter(Boolean).length;
+  return `<div class="risk-summary">У вас ${riskCount} из 11 факторов риска. Мы разберём каждый из них в ближайшие дни.</div>`;
 }
 
 /* --- День 8: Теги --- */
@@ -1055,6 +1062,16 @@ function renderHabits() {
   });
   html += '</div></div>';
   html += '<div class="habits-panel consequences-panel"><h4>Последствия</h4><div class="habit-links" id="habitLinks">';
+  html += renderHabitLinks(answer);
+  html += '</div></div></div>';
+  html += renderHabitsTable(answer);
+  html += `<textarea class="input-field" id="worstAspect" placeholder="Какой аспект страдает больше всего?" style="margin-top:12px">${escapeHtml(answer.worst)}</textarea>`;
+  html += '</div>';
+  return html;
+}
+
+function renderHabitLinks(answer) {
+  let html = '';
   if (!answer.habits.length) {
     html += '<div class="empty-hint">Выберите привычку слева, а затем отметьте, что именно она затрагивает.</div>';
   } else {
@@ -1071,10 +1088,6 @@ function renderHabits() {
     });
     html += '</div>';
   }
-  html += '</div></div></div>';
-  html += renderHabitsTable(answer);
-  html += `<textarea class="input-field" id="worstAspect" placeholder="Какой аспект страдает больше всего?" style="margin-top:12px">${escapeHtml(answer.worst)}</textarea>`;
-  html += '</div>';
   return html;
 }
 
@@ -2336,70 +2349,96 @@ function initLoveScale() {
 }
 
 function initBrightMinds(dayId) {
-  normalizeBrightMindsAnswer();
-  document.querySelectorAll('.risk-item').forEach(item => {
-    item.addEventListener('click', () => {
+  const answer = normalizeBrightMindsAnswer();
+  function updateBrightMindsView() {
+    document.querySelectorAll('.risk-item').forEach(item => {
       const idx = +item.dataset.ridx;
-      state.answers.day7.expanded = state.answers.day7.expanded === idx ? null : idx;
-      saveState();
-      render();
+      item.classList.toggle('on', answer.risks[idx]);
+      const toggle = item.querySelector('.risk-toggle');
+      if (toggle) toggle.classList.toggle('on', answer.risks[idx]);
     });
-  });
+
+    const radar = document.querySelector('.radar-wrap');
+    if (radar) radar.outerHTML = renderBrightMindsRadar(answer);
+
+    const summary = document.querySelector('.risk-summary');
+    if (summary) summary.outerHTML = renderBrightMindsSummary(answer);
+  }
+
   document.querySelectorAll('.risk-toggle').forEach(button => {
     button.addEventListener('click', e => {
+      e.preventDefault();
       e.stopPropagation();
       const idx = +button.dataset.ridx;
-      state.answers.day7.risks[idx] = !state.answers.day7.risks[idx];
+      answer.risks[idx] = !answer.risks[idx];
       saveState();
-      render(); // перерендерим для обновления радара
+      updateBrightMindsView();
     });
   });
 }
 
 function initHabits() {
-  normalizeHabitsAnswer();
-  document.querySelectorAll('[data-habit]').forEach(tag => {
-    tag.addEventListener('click', () => {
+  const answer = normalizeHabitsAnswer();
+  function updateHabitsView() {
+    document.querySelectorAll('[data-habit]').forEach(tag => {
+      tag.classList.toggle('selected', answer.habits.includes(tag.dataset.habit));
+    });
+
+    const links = document.getElementById('habitLinks');
+    if (links) links.innerHTML = renderHabitLinks(answer);
+
+    const table = document.getElementById('habitTableWrap');
+    if (table) table.outerHTML = renderHabitsTable(answer);
+  }
+
+  const board = document.querySelector('.habits-board');
+  if (board) board.addEventListener('click', e => {
+    const habitTag = e.target.closest('[data-habit]');
+    if (habitTag) {
+      const tag = habitTag;
       const val = tag.dataset.habit;
-      const arr = state.answers.day8.habits;
+      const arr = answer.habits;
       const idx = arr.indexOf(val);
       if (idx >= 0) {
         arr.splice(idx, 1);
-        delete state.answers.day8.links[val];
-        if (state.answers.day8.activeHabit === val) state.answers.day8.activeHabit = arr[0] || '';
+        delete answer.links[val];
+        if (answer.activeHabit === val) answer.activeHabit = arr[0] || '';
       } else {
         arr.push(val);
-        state.answers.day8.links[val] = [];
-        state.answers.day8.activeHabit = val;
+        answer.links[val] = [];
+        answer.activeHabit = val;
       }
-      syncHabitConsequences(state.answers.day8);
+      syncHabitConsequences(answer);
       saveState();
-      render();
-    });
-  });
-  document.querySelectorAll('[data-active-habit]').forEach(button => {
-    button.addEventListener('click', () => {
-      state.answers.day8.activeHabit = button.dataset.activeHabit;
+      updateHabitsView();
+      return;
+    }
+
+    const activeButton = e.target.closest('[data-active-habit]');
+    if (activeButton) {
+      answer.activeHabit = activeButton.dataset.activeHabit;
       saveState();
-      render();
-    });
-  });
-  document.querySelectorAll('[data-link-habit]').forEach(tag => {
-    tag.addEventListener('click', () => {
-      const habit = tag.dataset.linkHabit;
-      const consequence = tag.dataset.consequence;
-      if (!state.answers.day8.links[habit]) state.answers.day8.links[habit] = [];
-      const arr = state.answers.day8.links[habit];
+      updateHabitsView();
+      return;
+    }
+
+    const consequenceTag = e.target.closest('[data-link-habit]');
+    if (consequenceTag) {
+      const habit = consequenceTag.dataset.linkHabit;
+      const consequence = consequenceTag.dataset.consequence;
+      if (!answer.links[habit]) answer.links[habit] = [];
+      const arr = answer.links[habit];
       const idx = arr.indexOf(consequence);
       if (idx >= 0) arr.splice(idx, 1);
       else arr.push(consequence);
-      syncHabitConsequences(state.answers.day8);
+      syncHabitConsequences(answer);
       saveState();
-      render();
-    });
+      updateHabitsView();
+    }
   });
+
   const wa = document.getElementById('worstAspect');
-  if (wa) wa.addEventListener('input', e => { state.answers.day8.worst = e.target.value; saveState(); });
+  if (wa) wa.addEventListener('input', e => { answer.worst = e.target.value; saveState(); });
 }
 
 function initStrategy() {
