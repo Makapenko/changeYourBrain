@@ -385,31 +385,65 @@ textarea.input-field { resize: vertical; min-height: 100px; line-height: 1.6; }
 .diff-result.bad { background: rgba(229,84,84,0.1); border: 1px solid rgba(229,84,84,0.2); color: var(--danger); }
 .diff-result.good { background: rgba(74,232,138,0.1); border: 1px solid rgba(74,232,138,0.2); color: var(--success); }
 
-/* BRIGHT MINDS (День 7) */
-.risk-item {
-  padding: 10px 0; border-bottom: 1px solid var(--border);
+/* Тест BRIGHT MINDS (День 7) */
+.bright-quiz { display: flex; flex-direction: column; gap: 14px; }
+.quiz-part {
+  border: 1px solid var(--border); border-radius: 12px; background: rgba(255,255,255,0.035);
+  overflow: hidden;
 }
-.risk-item:last-child { border-bottom: none; }
-.risk-row { display: flex; align-items: center; gap: 12px; }
-.risk-letter {
-  width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center;
-  justify-content: center; font-weight: 800; font-size: 0.85rem; flex-shrink: 0;
-  background: rgba(212,148,58,0.12); color: var(--accent);
+.quiz-part summary {
+  cursor: pointer; padding: 13px 14px; font-weight: 800; color: var(--accent);
+  background: rgba(212,148,58,0.07);
 }
-.risk-item.on .risk-letter { background: var(--accent); color: #0B0B0E; }
-.risk-copy { flex: 1; min-width: 0; }
-.risk-name { font-size: 0.88rem; font-weight: 600; }
-.risk-desc {
-  display: block; margin-top: 5px; color: var(--muted); font-size: 0.78rem; line-height: 1.45;
+.quiz-list { padding: 2px 14px 14px; }
+.quiz-question {
+  border: 0; border-bottom: 1px solid var(--border); padding: 14px 0; margin: 0;
 }
-.risk-toggle { flex-shrink: 0; }
-.radar-wrap { margin-top: 20px; text-align: center; }
-.radar-wrap svg { max-width: 260px; width: 100%; }
+.quiz-question:last-child { border-bottom: 0; }
+.quiz-question legend {
+  display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 0;
+  font-size: 0.88rem; font-weight: 800; line-height: 1.45;
+}
+.quiz-question legend > span:last-child { min-width: 0; }
+.quiz-factor {
+  display: inline-flex; gap: 2px; padding-top: 2px; flex-shrink: 0;
+}
+.quiz-factor span {
+  width: 18px; height: 18px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.06); color: rgba(236,236,236,0.42); font-size: 0.62rem; font-weight: 900;
+}
+.quiz-factor span.active { background: var(--accent); color: #0B0B0E; }
+.quiz-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-left: 0; }
+.quiz-option {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px;
+  padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border);
+  background: rgba(255,255,255,0.04); cursor: pointer; color: rgba(236,236,236,0.78);
+  font-size: 0.76rem; font-weight: 800; line-height: 1.2;
+}
+.quiz-option input { accent-color: var(--accent); }
+.quiz-option:has(input:checked) {
+  color: var(--accent); border-color: rgba(212,148,58,0.45); background: rgba(212,148,58,0.11);
+}
 .risk-summary {
   margin-top: 16px; padding: 14px; border-radius: 12px; text-align: center;
   font-weight: 700; font-size: 0.88rem;
-  background: rgba(229,84,84,0.08); border: 1px solid rgba(229,84,84,0.15); color: var(--danger);
+  background: rgba(212,148,58,0.08); border: 1px solid rgba(212,148,58,0.15); color: var(--accent);
 }
+.quiz-results { display: grid; gap: 12px; }
+.quiz-result {
+  padding: 14px; border-radius: 12px; background: rgba(74,232,138,0.08);
+  border: 1px solid rgba(74,232,138,0.2);
+}
+.quiz-result-head {
+  display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 8px;
+  font-weight: 900; font-size: 0.82rem; text-transform: uppercase;
+}
+.quiz-result-head strong { color: var(--success); font-size: 1rem; }
+.quiz-result p { color: rgba(236,236,236,0.78); font-size: 0.84rem; line-height: 1.55; }
+.quiz-result.moderate { background: rgba(212,148,58,0.08); border-color: rgba(212,148,58,0.2); }
+.quiz-result.moderate .quiz-result-head strong { color: var(--accent); }
+.quiz-result.high { background: rgba(229,84,84,0.08); border-color: rgba(229,84,84,0.2); }
+.quiz-result.high .quiz-result-head strong { color: var(--danger); }
 
 /* Теги (День 8) */
 .tags-section { margin-bottom: 18px; }
@@ -2154,6 +2188,7 @@ textarea.input-field { resize: vertical; min-height: 100px; line-height: 1.6; }
   header h1 { font-size: 1rem; }
   .btn-unlock { padding: 5px 10px; font-size: 0.7rem; }
   .toggle-label { max-width: 74px; white-space: normal; line-height: 1.1; }
+  .quiz-question legend { flex-direction: column; gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

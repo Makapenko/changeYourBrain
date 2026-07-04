@@ -16,13 +16,11 @@ function showToast(message, type='success') {
 // Выбирает главный экран на основе активной вкладки и текущего дня.
 function render() {
   const mainContent = document.getElementById('mainContent');
-  if (activeDay) {
-    mainContent.innerHTML = renderDayView(activeDay, viewMode);
-    initDayTask(activeDay, viewMode);
-  } else if (activeTab === 'today' && getCurrentDay()) {
-    activeDay = getCurrentDay();
-    mainContent.innerHTML = renderDayView(activeDay, viewMode);
-    initDayTask(activeDay, viewMode);
+  const dayId = activeDay || (activeTab === 'today' ? getCurrentDay() : null);
+  if (dayId) {
+    activeDay = dayId;
+    mainContent.innerHTML = renderDayView(dayId, viewMode);
+    initDayTask(dayId, viewMode);
   } else if (activeTab === 'days') {
     mainContent.innerHTML = renderDaysList();
   } else if (activeTab === 'journal') {
@@ -119,8 +117,17 @@ function renderJournalAnswer(dayId, answer) {
       html += `<div class="answer-label">Любовь к людям: ${answer.loveOthers}/10</div><div class="answer-label">Любовь к мозгу: ${answer.loveBrain}/10</div><div class="answer-text">${escapeHtml(answer.reflection) || ''}</div>`;
       break;
     case 7: {
-      const risks = BRIGHT_MINDS_FACTORS.filter((_, index) => answer.risks[index]).map(factor => factor.name);
-      html += `<div class="answer-label">Факторы риска (${risks.length} из 11)</div><div class="answer-text">${risks.length ? risks.join(', ') : 'Нет выявленных факторов'}</div>`;
+      if (!Array.isArray(answer.part1) || !Array.isArray(answer.part2)) {
+        html += '<div class="answer-text">Новый тест ещё не заполнен</div>';
+        break;
+      }
+      const result = getDay7QuizResults(answer);
+      const answeredPart1 = Array.isArray(answer.part1) ? answer.part1.filter(Boolean).length : 0;
+      const answeredPart2 = Array.isArray(answer.part2) ? answer.part2.filter(Boolean).length : 0;
+      html += `<div class="answer-label">Уровень ранних тревожных признаков: ${result.early}</div>`;
+      html += `<div class="answer-text">Ответов: ${answeredPart1} из ${EARLY_WARNING_QUESTIONS.length}</div>`;
+      html += `<div class="answer-label">Оценка факторов риска: ${result.risk}</div>`;
+      html += `<div class="answer-text">Ответов: ${answeredPart2} из ${RISK_FACTOR_QUESTIONS.length}</div>`;
       break;
     }
     case 8:
@@ -399,16 +406,14 @@ function renderDayView(dayId, mode) {
 
   html += '<div class="divider"></div>';
   html += '<div class="task-section anim-fade-up anim-d2">';
+  html += `<h3>Практика на сегодня</h3><p class="task-desc">${day.taskTitle}</p>`;
 
   if (!unlocked) {
-    html += `<h3>Практика на сегодня</h3><p class="task-desc">${day.taskTitle}</p>`;
     html += `<div style="margin-top:16px"><button class="btn btn-primary" id="btnMarkRead"><i class="fa-solid fa-book-open"></i> Я прочитал</button></div>`;
   } else if (!completed) {
-    html += `<h3>Практика на сегодня</h3><p class="task-desc">${day.taskTitle}</p>`;
     html += renderTask(day);
     html += `<div class="task-actions"><button class="btn btn-primary" id="btnCompleteDay"><i class="fa-solid fa-check"></i> Завершить день</button></div>`;
   } else {
-    html += `<h3>Практика на сегодня</h3><p class="task-desc">${day.taskTitle}</p>`;
     html += '<div style="text-align:center;padding:20px;color:var(--success);font-weight:700;"><i class="fa-solid fa-circle-check"></i> День выполнен</div>';
   }
 

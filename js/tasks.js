@@ -92,10 +92,16 @@ function normalizeAchievementsAnswer() {
 }
 
 function normalizeBrightMindsAnswer() {
-  if (!state.answers.day7) state.answers.day7 = { risks: Array(11).fill(false) };
-  if (!Array.isArray(state.answers.day7.risks)) state.answers.day7.risks = Array(11).fill(false);
-  state.answers.day7.risks = state.answers.day7.risks.slice(0, 11).map(Boolean);
-  while (state.answers.day7.risks.length < 11) state.answers.day7.risks.push(false);
+  if (!state.answers.day7 || !Array.isArray(state.answers.day7.part1) || !Array.isArray(state.answers.day7.part2)) {
+    state.answers.day7 = { part1: Array(EARLY_WARNING_QUESTIONS.length).fill(null), part2: Array(RISK_FACTOR_QUESTIONS.length).fill(null) };
+  }
+  state.answers.day7.part1 = state.answers.day7.part1.slice(0, EARLY_WARNING_QUESTIONS.length);
+  state.answers.day7.part2 = state.answers.day7.part2.slice(0, RISK_FACTOR_QUESTIONS.length);
+  while (state.answers.day7.part1.length < EARLY_WARNING_QUESTIONS.length) state.answers.day7.part1.push(null);
+  while (state.answers.day7.part2.length < RISK_FACTOR_QUESTIONS.length) state.answers.day7.part2.push(null);
+  state.answers.day7.part1 = state.answers.day7.part1.map(value => EARLY_WARNING_OPTIONS.some(option => option.id === value) ? value : null);
+  state.answers.day7.part2 = state.answers.day7.part2.map(value => RISK_FACTOR_OPTIONS.some(option => option.id === value) ? value : null);
+  delete state.answers.day7.risks;
   delete state.answers.day7.expanded;
   return state.answers.day7;
 }
@@ -203,6 +209,11 @@ function getFilledPotentialCount(answer) {
   return answer.areas.filter(areaId => answer.improvements[areaId] && answer.improvements[areaId].trim()).length;
 }
 
+function getCollectionField(collection, id, field='name') {
+  const item = collection.find(entry => entry.id === id);
+  return item ? item[field] : id;
+}
+
 function normalizeBrainBattleAnswer() {
   if (!state.answers.day12) state.answers.day12 = { threats: [], allies: [], focusThreat: '', shieldAction: '' };
   const answer = state.answers.day12;
@@ -220,8 +231,7 @@ function normalizeBrainBattleAnswer() {
 }
 
 function getBrainBattleName(collection, id) {
-  const item = collection.find(entry => entry.id === id);
-  return item ? item.name : id;
+  return getCollectionField(collection, id);
 }
 
 function isBrainBattleReady(answer) {
@@ -258,8 +268,7 @@ function isInspirationReady(answer) {
 }
 
 function getRecoverySignName(id) {
-  const sign = RECOVERY_SIGNS.find(item => item.id === id);
-  return sign ? sign.name : id;
+  return getCollectionField(RECOVERY_SIGNS, id);
 }
 
 function normalizeNancyStepAnswer() {
@@ -275,8 +284,7 @@ function normalizeNancyStepAnswer() {
 }
 
 function getNancyStepName(id) {
-  const step = NANCY_STEPS.find(item => item.id === id);
-  return step ? step.name : id;
+  return getCollectionField(NANCY_STEPS, id);
 }
 
 function isNancyStepReady(answer) {
@@ -317,13 +325,11 @@ function isShepherdReady(answer) {
 }
 
 function getShepherdThreatName(id) {
-  const threat = SHEPHERD_THREATS.find(item => item.id === id);
-  return threat ? threat.name : id;
+  return getCollectionField(SHEPHERD_THREATS, id);
 }
 
 function getShepherdSupportName(id) {
-  const style = SHEPHERD_SUPPORT_STYLES.find(item => item.id === id);
-  return style ? style.name : id;
+  return getCollectionField(SHEPHERD_SUPPORT_STYLES, id);
 }
 
 function normalizeBrainStartAnswer() {
@@ -356,13 +362,11 @@ function normalizeBrainStartAnswer() {
 
 function getBrainStartDecisionName(id, customDecision) {
   if (id === 'other' && customDecision && customDecision.trim()) return customDecision.trim();
-  const decision = BRAIN_START_DECISIONS.find(item => item.id === id);
-  return decision ? decision.name : id;
+  return getCollectionField(BRAIN_START_DECISIONS, id);
 }
 
 function getBrainStartAwkwardName(id) {
-  const item = BRAIN_START_AWKWARD.find(entry => entry.id === id);
-  return item ? item.name : id;
+  return getCollectionField(BRAIN_START_AWKWARD, id);
 }
 
 function isBrainStartReady(answer) {
@@ -402,13 +406,11 @@ function normalizeHealthyRhythmAnswer() {
 }
 
 function getHealthyRhythmChangeName(id) {
-  const item = HEALTHY_RHYTHM_CHANGES.find(entry => entry.id === id);
-  return item ? item.name : id;
+  return getCollectionField(HEALTHY_RHYTHM_CHANGES, id);
 }
 
 function getHealthyRhythmReturnName(id) {
-  const item = HEALTHY_RHYTHM_RETURNS.find(entry => entry.id === id);
-  return item ? item.name : id;
+  return getCollectionField(HEALTHY_RHYTHM_RETURNS, id);
 }
 
 function isHealthyRhythmReady(answer) {
@@ -456,13 +458,11 @@ function normalizeAutomaticPhaseAnswer() {
 }
 
 function getAutomaticHabitName(id) {
-  const item = AUTOMATIC_HABITS.find(entry => entry.id === id);
-  return item ? item.name : id;
+  return getCollectionField(AUTOMATIC_HABITS, id);
 }
 
 function getAutomaticReturnName(id) {
-  const item = AUTOMATIC_RETURNS.find(entry => entry.id === id);
-  return item ? item.name : id;
+  return getCollectionField(AUTOMATIC_RETURNS, id);
 }
 
 function getFilledAutomaticWaysCount(answer) {
@@ -513,18 +513,15 @@ function normalizeHealthMetricsAnswer() {
 }
 
 function getHealthMetricStatusName(id) {
-  const status = HEALTH_METRIC_STATUSES.find(item => item.id === id);
-  return status ? status.name : id;
+  return getCollectionField(HEALTH_METRIC_STATUSES, id);
 }
 
 function getHealthMetricName(id) {
-  const metric = HEALTH_METRICS.find(item => item.id === id);
-  return metric ? metric.name : id;
+  return getCollectionField(HEALTH_METRICS, id);
 }
 
 function getModifiableRiskName(id) {
-  const risk = MODIFIABLE_RISKS.find(item => item.id === id);
-  return risk ? risk.name : id;
+  return getCollectionField(MODIFIABLE_RISKS, id);
 }
 
 function isHealthMetricsReady(answer) {
@@ -569,8 +566,7 @@ function normalizeFourCirclesAnswer() {
 }
 
 function getFourCircleName(id) {
-  const circle = FOUR_CIRCLES.find(item => item.id === id);
-  return circle ? circle.name : id;
+  return getCollectionField(FOUR_CIRCLES, id);
 }
 
 function getFourCirclesFilledCount(answer) {
@@ -687,13 +683,11 @@ function getAntPopulationLabel(answer) {
 }
 
 function getAntAreaName(id) {
-  const area = ANT_AREAS.find(item => item.id === id);
-  return area ? area.name : id;
+  return getCollectionField(ANT_AREAS, id);
 }
 
 function getAntThoughtTypeName(id) {
-  const type = ANT_THOUGHT_TYPES.find(item => item.id === id);
-  return type ? type.name : id;
+  return getCollectionField(ANT_THOUGHT_TYPES, id);
 }
 
 function isAntPopulationReady(answer) {
@@ -751,13 +745,11 @@ function hasIncompletePenguinPerson(answer) {
 }
 
 function getPenguinMethodName(id) {
-  const method = PENGUIN_ATTENTION_METHODS.find(item => item.id === id);
-  return method ? method.name : id;
+  return getCollectionField(PENGUIN_ATTENTION_METHODS, id);
 }
 
 function getPenguinRuleName(id) {
-  const rule = PENGUIN_ATTENTION_RULES.find(item => item.id === id);
-  return rule ? rule.name : id;
+  return getCollectionField(PENGUIN_ATTENTION_RULES, id);
 }
 
 function isPenguinPraiseReady(answer) {
@@ -806,13 +798,11 @@ function getButterflyFilledCount(answer) {
 }
 
 function getButterflyQuestionText(id) {
-  const question = BUTTERFLY_PURPOSE_QUESTIONS.find(item => item.id === id);
-  return question ? question.text : id;
+  return getCollectionField(BUTTERFLY_PURPOSE_QUESTIONS, id, 'text');
 }
 
 function getButterflyValueName(id) {
-  const value = BUTTERFLY_VALUES.find(item => item.id === id);
-  return value ? value.name : id;
+  return getCollectionField(BUTTERFLY_VALUES, id);
 }
 
 function isButterflyPurposeReady(answer) {
@@ -989,67 +979,89 @@ function renderLoveScale() {
   return html;
 }
 
-/* --- День 7: BRIGHT MINDS радар --- */
+/* --- День 7: Тест ранних признаков и факторов риска --- */
 function renderBrightMinds() {
   const answer = normalizeBrightMindsAnswer();
-  let html = '<div style="margin-top:12px">';
-  BRIGHT_MINDS_FACTORS.forEach((b, i) => {
-    html += `<div class="risk-item ${answer.risks[i] ? 'on' : ''}" data-ridx="${i}">
-      <div class="risk-row">
-        <div class="risk-letter">${b.letter}</div>
-        <div class="risk-copy"><div class="risk-name">${b.name}</div><div class="risk-desc">${b.desc}</div></div>
-        <button type="button" class="toggle risk-toggle ${answer.risks[i] ? 'on' : ''}" data-ridx="${i}" aria-label="${b.name}"></button>
-      </div>
-    </div>`;
+  let html = '<div class="bright-quiz" style="margin-top:12px">';
+  html += `<details class="quiz-part" open>
+    <summary>Часть 1. Ранние тревожные признаки</summary>
+    <div class="quiz-list">`;
+  const brightFactors = BRIGHT_MINDS_FACTORS.slice(0, 6);
+  EARLY_WARNING_QUESTIONS.forEach((question, index) => {
+    html += renderBrightQuizQuestion('part1', index, index + 1, question.text, EARLY_WARNING_OPTIONS, answer.part1[index], question.factorIndex, brightFactors);
   });
-  html += renderBrightMindsRadar(answer);
+  html += '</div></details>';
+  html += `<details class="quiz-part" open>
+    <summary>Часть 2. Факторы риска BRIGHT MINDS</summary>
+    <div class="quiz-list">`;
+  RISK_FACTOR_QUESTIONS.forEach((question, index) => {
+    html += renderBrightQuizQuestion('part2', index, index + 16, question.text, RISK_FACTOR_OPTIONS, answer.part2[index], question.factorIndex, BRIGHT_MINDS_FACTORS);
+  });
+  html += '</div></details>';
   html += renderBrightMindsSummary(answer);
   html += '</div>';
   return html;
 }
 
-function renderBrightMindsRadar(answer) {
-  // Радарная диаграмма
-  const cx = 100, cy = 100, r = 75;
-  let gridLines = '';
-  for (let level = 1; level <= 4; level++) {
-    const lr = r * (level / 4);
-    let points = [];
-    for (let j = 0; j < 11; j++) {
-      const a = (j / 11) * 2 * Math.PI - Math.PI / 2;
-      points.push(`${cx + lr * Math.cos(a)},${cy + lr * Math.sin(a)}`);
-    }
-    gridLines += `<polygon points="${points.join(' ')}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="0.5"/>`;
-  }
-  let axisLines = '';
-  for (let j = 0; j < 11; j++) {
-    const a = (j / 11) * 2 * Math.PI - Math.PI / 2;
-    axisLines += `<line x1="${cx}" y1="${cy}" x2="${cx + r * Math.cos(a)}" y2="${cy + r * Math.sin(a)}" stroke="rgba(255,255,255,0.06)" stroke-width="0.5"/>`;
-    const lx = cx + (r + 14) * Math.cos(a);
-    const ly = cy + (r + 14) * Math.sin(a);
-    axisLines += `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" fill="var(--muted)" font-size="7" font-weight="700">${BRIGHT_MINDS_FACTORS[j].letter}</text>`;
-  }
-  // Полигон данных
-  let dataPoints = [];
-  let dataDots = '';
-  for (let j = 0; j < 11; j++) {
-    const a = (j / 11) * 2 * Math.PI - Math.PI / 2;
-    const dr = answer.risks[j] ? r : 0;
-    dataPoints.push(`${cx + dr * Math.cos(a)},${cy + dr * Math.sin(a)}`);
-    if (answer.risks[j]) {
-      dataDots += `<circle cx="${cx + dr * Math.cos(a)}" cy="${cy + dr * Math.sin(a)}" r="3" fill="var(--accent)"/>`;
-    }
-  }
-  return `<div class="radar-wrap"><svg viewBox="0 0 200 200">
-    ${gridLines}${axisLines}
-    <polygon points="${dataPoints.join(' ')}" fill="rgba(212,148,58,0.15)" stroke="var(--accent)" stroke-width="1.5"/>
-    ${dataDots}
-  </svg></div>`;
+function renderBrightQuizQuestion(part, index, number, text, options, selected, factorIndex, factors) {
+  const factorBadge = Number.isInteger(factorIndex) ? renderBrightMindsLetters(factorIndex, factors) : '';
+  let html = `<fieldset class="quiz-question">
+    <legend>${factorBadge}<span>${number}. ${escapeHtml(text)}</span></legend>
+    <div class="quiz-options">`;
+  options.forEach(option => {
+    const inputId = `bright-${part}-${index}-${option.id}`;
+    html += `<label class="quiz-option" for="${inputId}">
+      <input type="radio" id="${inputId}" name="bright-${part}-${index}" value="${option.id}" data-bright-part="${part}" data-bright-index="${index}" ${selected === option.id ? 'checked' : ''}>
+      <span>${option.label}</span>
+    </label>`;
+  });
+  html += '</div></fieldset>';
+  return html;
+}
+
+function renderBrightMindsLetters(activeIndex, factors) {
+  const label = factors.map(factor => factor.letter).join('');
+  return `<span class="quiz-factor" aria-label="${label}">${factors.map((factor, index) => (
+    `<span class="${index === activeIndex ? 'active' : ''}" title="${escapeHtml(factor.name)}">${factor.letter}</span>`
+  )).join('')}</span>`;
 }
 
 function renderBrightMindsSummary(answer) {
-  const riskCount = answer.risks.filter(Boolean).length;
-  return `<div class="risk-summary">У вас ${riskCount} из 11 факторов риска. Мы разберём каждый из них в ближайшие дни.</div>`;
+  const answeredPart1 = answer.part1.filter(Boolean).length;
+  const answeredPart2 = answer.part2.filter(Boolean).length;
+  const isComplete = answeredPart1 === EARLY_WARNING_QUESTIONS.length && answeredPart2 === RISK_FACTOR_QUESTIONS.length;
+  if (!isComplete) {
+    return `<div class="risk-summary quiz-progress" id="brightQuizSummary">
+      Заполнено ${answeredPart1 + answeredPart2} из ${EARLY_WARNING_QUESTIONS.length + RISK_FACTOR_QUESTIONS.length}. Ответьте на все вопросы, чтобы увидеть результаты.
+    </div>`;
+  }
+  const result = getDay7QuizResults(answer);
+  return `<div class="quiz-results" id="brightQuizSummary">
+    ${renderBrightQuizResult('Уровень ранних тревожных признаков', result.early, getEarlyWarningResultText(result.early))}
+    ${renderBrightQuizResult('Оценка факторов риска', result.risk, getRiskFactorResultText(result.risk))}
+  </div>`;
+}
+
+function renderBrightQuizResult(title, level, text) {
+  const levelClass = level.toLowerCase();
+  return `<div class="quiz-result ${levelClass}">
+    <div class="quiz-result-head"><span>${title}</span><strong>${level}</strong></div>
+    <p>${text}</p>
+  </div>`;
+}
+
+function getEarlyWarningResultText(level) {
+  if (level === 'LOW') {
+    return 'Согласно вашим ответам в тесте, ваш уровень ранних тревожных признаков низкий. Поздравляем! У вас все хорошо. Продолжайте поддерживать привычки, полезные для здоровья мозга. Примечание: этот тест не заменяет медицинское обследование, поэтому мы все равно рекомендуем обратиться к врачу, чтобы проверить важные показатели здоровья. Чтобы сохранять здоровье, продолжайте следовать рекомендациям образа жизни BRIGHT MINDS.';
+  }
+  return 'Ваши ответы показывают, что стоит внимательнее отнестись к памяти, ясности мышления и повседневным признакам. Этот тест не заменяет медицинскую оценку: обсудите результат со специалистом и проверьте важные показатели здоровья.';
+}
+
+function getRiskFactorResultText(level) {
+  if (level === 'LOW') {
+    return 'Согласно вашим ответам в тесте, ваша оценка факторов риска низкая. Вы отлично справляетесь. Чтобы факторы риска оставались низкими, рекомендуем поддерживать регулярные здоровые привычки и помнить обо всех факторах риска BRIGHT MINDS, которые влияют на мозг и память.';
+  }
+  return 'Ваши ответы отмечают факторы риска, которые могут влиять на мозг и память. Используйте список BRIGHT MINDS как карту для обсуждения с врачом и выбора следующих здоровых привычек.';
 }
 
 /* --- День 8: Теги --- */
@@ -2350,30 +2362,22 @@ function initLoveScale() {
 
 function initBrightMinds(dayId) {
   const answer = normalizeBrightMindsAnswer();
+  const quiz = document.querySelector('.bright-quiz');
   function updateBrightMindsView() {
-    document.querySelectorAll('.risk-item').forEach(item => {
-      const idx = +item.dataset.ridx;
-      item.classList.toggle('on', answer.risks[idx]);
-      const toggle = item.querySelector('.risk-toggle');
-      if (toggle) toggle.classList.toggle('on', answer.risks[idx]);
-    });
-
-    const radar = document.querySelector('.radar-wrap');
-    if (radar) radar.outerHTML = renderBrightMindsRadar(answer);
-
     const summary = document.querySelector('.risk-summary');
-    if (summary) summary.outerHTML = renderBrightMindsSummary(answer);
+    const results = document.getElementById('brightQuizSummary');
+    const target = results || summary;
+    if (target) target.outerHTML = renderBrightMindsSummary(answer);
   }
 
-  document.querySelectorAll('.risk-toggle').forEach(button => {
-    button.addEventListener('click', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      const idx = +button.dataset.ridx;
-      answer.risks[idx] = !answer.risks[idx];
-      saveState();
-      updateBrightMindsView();
-    });
+  if (quiz) quiz.addEventListener('change', e => {
+    const input = e.target.closest('[data-bright-part]');
+    if (!input) return;
+    const index = +input.dataset.brightIndex;
+    if (input.dataset.brightPart === 'part1') answer.part1[index] = input.value;
+    if (input.dataset.brightPart === 'part2') answer.part2[index] = input.value;
+    saveState();
+    updateBrightMindsView();
   });
 }
 
