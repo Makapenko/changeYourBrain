@@ -370,6 +370,103 @@ function renderJournalAnswer(dayId, answer) {
       if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Бабочка выпущена</div>';
       break;
     }
+    case 25: {
+      const supports = Array.isArray(answer.supports)
+        ? answer.supports.map(id => getBiologicalPolicyName(BIOLOGICAL_SUPPORT_POLICIES, id))
+        : [];
+      const harms = Array.isArray(answer.harms)
+        ? answer.harms.map(id => getBiologicalPolicyName(BIOLOGICAL_HARM_POLICIES, id))
+        : [];
+      html += '<div class="answer-label" style="color:var(--success)">Поддерживают биологический круг</div>';
+      html += `<div class="answer-text">${supports.length ? supports.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      html += '<div class="answer-label" style="color:var(--danger)">Могут вредить мозгу</div>';
+      html += `<div class="answer-text">${harms.length ? harms.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      if (answer.focusHarm) {
+        html += `<div class="answer-label">Что ослаблю первым</div><div class="answer-text">${escapeHtml(getBiologicalPolicyName(BIOLOGICAL_HARM_POLICIES, answer.focusHarm))}</div>`;
+      }
+      if (answer.decree) html += `<div class="answer-label">Указ доброго правителя</div><div class="answer-text">${escapeHtml(answer.decree)}</div>`;
+      if (answer.sharedAction) html += `<div class="answer-label">Кого это поддержит</div><div class="answer-text">${escapeHtml(answer.sharedAction)}</div>`;
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Указ принят</div>';
+      break;
+    }
+    case 26: {
+      const supports = Array.isArray(answer.supports)
+        ? answer.supports.map(id => getPsychologicalPolicyName(PSYCHOLOGICAL_SUPPORT_POLICIES, id))
+        : [];
+      const harms = Array.isArray(answer.harms)
+        ? answer.harms.map(id => getPsychologicalPolicyName(PSYCHOLOGICAL_HARM_POLICIES, id))
+        : [];
+      html += '<div class="answer-label" style="color:var(--success)">Поддерживают психологический круг</div>';
+      html += `<div class="answer-text">${supports.length ? supports.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      html += '<div class="answer-label" style="color:var(--danger)">Могут вредить психологическому здоровью</div>';
+      html += `<div class="answer-text">${harms.length ? harms.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      if (answer.focusHarm) {
+        html += `<div class="answer-label">Что ослаблю первым</div><div class="answer-text">${escapeHtml(getPsychologicalPolicyName(PSYCHOLOGICAL_HARM_POLICIES, answer.focusHarm))}</div>`;
+      }
+      if (answer.decree) html += `<div class="answer-label">Поддерживающий шаг</div><div class="answer-text">${escapeHtml(answer.decree)}</div>`;
+      if (answer.newMessage) html += `<div class="answer-label">Новая фраза</div><div class="answer-text">${escapeHtml(answer.newMessage)}</div>`;
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Психологический указ принят</div>';
+      break;
+    }
+    case 27: {
+      const supports = Array.isArray(answer.supports)
+        ? answer.supports.map(id => getSocialItemName(SOCIAL_SUPPORT_ACTIONS, id))
+        : [];
+      const stressors = Array.isArray(answer.stressors)
+        ? answer.stressors.map(id => getSocialItemName(SOCIAL_STRESSORS, id))
+        : [];
+      html += '<div class="answer-label" style="color:var(--success)">Поддерживают отношения</div>';
+      html += `<div class="answer-text">${supports.length ? supports.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      html += '<div class="answer-label" style="color:var(--danger)">Стрессоры в социальном круге</div>';
+      html += `<div class="answer-text">${stressors.length ? stressors.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      if (Array.isArray(answer.relationships)) {
+        answer.relationships.forEach(relationship => {
+          if (relationship.name || relationship.impact) {
+            html += `<div class="answer-text"><strong>${escapeHtml(relationship.name || 'Отношения')}</strong>`;
+            if (relationship.impact) html += `<br>${escapeHtml(relationship.impact)}`;
+            html += '</div>';
+          }
+        });
+      }
+      if (answer.focusStress) {
+        html += `<div class="answer-label">Что ослаблю первым</div><div class="answer-text">${escapeHtml(getSocialItemName(SOCIAL_STRESSORS, answer.focusStress))}</div>`;
+      }
+      if (answer.stressStep) html += `<div class="answer-label">Шаг снижения стресса</div><div class="answer-text">${escapeHtml(answer.stressStep)}</div>`;
+      if (answer.connectionAction) html += `<div class="answer-label">Действие для отношений</div><div class="answer-text">${escapeHtml(answer.connectionAction)}</div>`;
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Социальный указ принят</div>';
+      break;
+    }
+    case 28: {
+      if (answer.anchor) html += `<div class="answer-label">Духовная опора</div><div class="answer-text">${escapeHtml(getSpiritualAnchorName(answer.anchor))}</div>`;
+      if (answer.connection) html += `<div class="answer-label">Связь</div><div class="answer-text">${escapeHtml(getSpiritualConnectionName(answer.connection))}</div>`;
+      if (answer.action) html += `<div class="answer-label">Одно осмысленное дело</div><div class="answer-text">${escapeHtml(answer.action)}</div>`;
+      if (answer.when) html += `<div class="answer-label">Где в списке дел</div><div class="answer-text">${escapeHtml(answer.when)}</div>`;
+      if (answer.added) html += '<div class="answer-label" style="color:var(--success)">Добавлено в список дел</div>';
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Осмысленное дело закреплено</div>';
+      break;
+    }
+    case 29: {
+      if (answer.concern) html += `<div class="answer-label">Что хочу понять глубже</div><div class="answer-text">${escapeHtml(answer.concern)}</div>`;
+      const causes = Array.isArray(answer.causes) ? answer.causes.map(getMultiCauseName) : [];
+      html += '<div class="answer-label">Возможные причины</div>';
+      html += `<div class="answer-text">${causes.length ? causes.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      if (answer.focusCause) html += `<div class="answer-label">Первый фокус проверки</div><div class="answer-text">${escapeHtml(getMultiCauseName(answer.focusCause))}</div>`;
+      if (answer.why) html += `<div class="answer-label">Почему стоит проверить</div><div class="answer-text">${escapeHtml(answer.why)}</div>`;
+      if (answer.nextStep) html += `<div class="answer-label">Следующий шаг</div><div class="answer-text">${escapeHtml(getMultiCauseStepName(answer.nextStep))}</div>`;
+      if (answer.planned) html += '<div class="answer-label" style="color:var(--success)">Оценка или следующий шаг запланированы</div>';
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Карта причин зафиксирована</div>';
+      break;
+    }
+    case 30: {
+      if (answer.person) html += `<div class="answer-label">Кому отправлено</div><div class="answer-text">${escapeHtml(answer.person)}</div>`;
+      if (answer.reason) html += `<div class="answer-label">Почему этому человеку</div><div class="answer-text">${escapeHtml(answer.reason)}</div>`;
+      if (answer.angle) html += `<div class="answer-label">Акцент сообщения</div><div class="answer-text">${escapeHtml(getBrainMessageAngleName(answer.angle))}</div>`;
+      if (answer.message) html += `<div class="answer-label">Сообщение</div><div class="answer-text">${escapeHtml(answer.message)}</div>`;
+      if (answer.channel) html += `<div class="answer-label">Способ передачи</div><div class="answer-text">${escapeHtml(getBrainMessageChannelName(answer.channel))}</div>`;
+      if (answer.sent) html += '<div class="answer-label" style="color:var(--success)">Сообщение отправлено или передано</div>';
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Сообщение зафиксировано</div>';
+      break;
+    }
   }
   return html || '<p class="empty-answer">Нет данных</p>';
 }

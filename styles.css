@@ -2033,6 +2033,252 @@ textarea.input-field { resize: vertical; min-height: 100px; line-height: 1.6; }
   display: block; color: rgba(236,236,236,0.76); font-size: 0.84rem; line-height: 1.55;
 }
 
+/* Биологический правитель (День 25) */
+.bio-ruler-task { display: flex; flex-direction: column; gap: 16px; }
+.bio-ruler-board {
+  position: relative; display: grid; grid-template-columns: 1fr minmax(120px, 180px) 1fr; gap: 12px;
+  align-items: stretch; min-height: 150px; padding: 16px; border-radius: 12px;
+  background:
+    radial-gradient(circle at 20% 18%, rgba(74,232,138,0.12), transparent 28%),
+    radial-gradient(circle at 82% 22%, rgba(229,84,84,0.12), transparent 30%),
+    linear-gradient(135deg, rgba(42,167,193,0.1), rgba(212,148,58,0.08));
+  border: 1px solid var(--border); overflow: hidden;
+}
+.bio-ruler-side {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  min-width: 0; padding: 14px 10px; border-radius: 12px; background: rgba(11,11,14,0.42);
+  border: 1px solid rgba(255,255,255,0.08); text-align: center;
+}
+.bio-ruler-side i { font-size: 1.35rem; }
+.bio-ruler-side.good i,
+.bio-ruler-side.good strong { color: var(--success); }
+.bio-ruler-side.harmful i,
+.bio-ruler-side.harmful strong { color: var(--danger); }
+.bio-ruler-side strong { font-size: 1.8rem; line-height: 1; }
+.bio-ruler-side span {
+  color: rgba(236,236,236,0.74); font-size: 0.76rem; font-weight: 900; line-height: 1.3;
+}
+.bio-ruler-scale {
+  position: relative; display: flex; align-items: center; justify-content: center; min-width: 0;
+}
+.bio-scale-bar {
+  position: absolute; left: 8px; right: 8px; top: 50%; height: 9px; border-radius: 99px;
+  background: rgba(255,255,255,0.1); transform: rotate(calc(var(--bio-balance) * -4deg));
+  transition: transform 0.25s ease;
+}
+.bio-scale-bar span {
+  position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(90deg, rgba(74,232,138,0.52), rgba(212,148,58,0.28), rgba(229,84,84,0.5));
+}
+.bio-scale-pivot {
+  position: relative; z-index: 2; display: grid; place-items: center; width: 54px; height: 54px;
+  border-radius: 50%; background: rgba(11,11,14,0.76); border: 1px solid rgba(255,255,255,0.12);
+  color: var(--accent); font-size: 1.25rem; box-shadow: 0 16px 28px rgba(0,0,0,0.22);
+}
+.bio-policy-columns {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+}
+.bio-policy-column {
+  padding: 15px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
+}
+.bio-policy-column.good { border-color: rgba(74,232,138,0.2); }
+.bio-policy-column.harmful { border-color: rgba(229,84,84,0.2); }
+.bio-policy-column h4 {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+  color: var(--text); font-size: 0.92rem; line-height: 1.35;
+}
+.bio-policy-column.good h4 i { color: var(--success); }
+.bio-policy-column.harmful h4 i { color: var(--danger); }
+.bio-policy-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+}
+.bio-policy-chip {
+  display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 42px;
+  padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border);
+  background: rgba(255,255,255,0.04); color: rgba(236,236,236,0.76);
+  cursor: pointer; font-family: inherit; font-size: 0.76rem; font-weight: 900;
+  transition: all 0.2s; text-align: left; line-height: 1.3;
+}
+.bio-policy-chip:hover { background: var(--card-h); }
+.bio-policy-column.good .bio-policy-chip.selected {
+  color: var(--success); border-color: rgba(74,232,138,0.36); background: rgba(74,232,138,0.09);
+}
+.bio-policy-column.harmful .bio-policy-chip.selected {
+  color: var(--danger); border-color: rgba(229,84,84,0.36); background: rgba(229,84,84,0.09);
+}
+.bio-policy-chip i { width: 15px; text-align: center; flex: 0 0 auto; }
+.bio-ruler-plan {
+  display: none; padding: 16px; border-radius: 12px; background: rgba(255,255,255,0.035);
+  border: 1px solid var(--border); flex-direction: column; gap: 12px;
+}
+.bio-ruler-plan.show { display: flex; animation: fadeUp 0.32s ease; }
+.bio-ruler-plan > strong {
+  display: flex; align-items: center; gap: 8px; color: var(--accent); font-size: 0.92rem;
+}
+.bio-ruler-plan label {
+  color: var(--muted); font-size: 0.78rem; font-weight: 800;
+}
+.bio-ruler-plan textarea { min-height: 86px; }
+.bio-ruler-commit { width: 100%; }
+.bio-ruler-result {
+  display: none; padding: 16px; border-radius: 12px;
+  background: rgba(74,232,138,0.08); border: 1px solid rgba(74,232,138,0.2);
+}
+.bio-ruler-result.show { display: block; animation: fadeUp 0.35s ease; }
+.bio-ruler-result strong {
+  display: block; color: var(--success); font-size: 0.92rem; margin-bottom: 4px;
+}
+.bio-ruler-result span {
+  display: block; color: rgba(236,236,236,0.76); font-size: 0.84rem; line-height: 1.55;
+}
+.social-relationships {
+  display: none; padding: 16px; border-radius: 12px; background: rgba(255,255,255,0.035);
+  border: 1px solid var(--border); flex-direction: column; gap: 12px;
+}
+.social-relationships.show { display: flex; animation: fadeUp 0.32s ease; }
+.social-relationships-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.social-relationships-head strong {
+  display: flex; align-items: center; gap: 8px; color: var(--accent); font-size: 0.92rem;
+}
+.social-relationships-head span { color: rgba(236,236,236,0.68); font-size: 0.78rem; font-weight: 900; }
+.social-relationship-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+}
+.social-relationship-card {
+  padding: 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
+}
+.social-relationship-card.started { border-color: rgba(212,148,58,0.22); }
+.social-relationship-card.complete { border-color: rgba(74,232,138,0.24); background: rgba(74,232,138,0.05); }
+.social-relationship-title {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+}
+.social-relationship-title span {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px;
+  background: rgba(212,148,58,0.12); color: var(--accent); font-weight: 900; font-size: 0.78rem;
+}
+.social-relationship-title strong { color: var(--text); font-size: 0.9rem; }
+.social-relationship-title em { margin-left: auto; color: var(--muted); font-size: 0.72rem; font-style: normal; font-weight: 900; }
+.social-relationship-card .input-field { margin-bottom: 10px; }
+.social-relationship-impact { min-height: 86px; }
+.social-clear { margin: 2px 0 0; font-size: 0.78rem; }
+
+/* Духовный правитель (День 28) */
+.spiritual-ruler-task { display: flex; flex-direction: column; gap: 16px; }
+.spiritual-compass {
+  min-height: 220px; border-radius: 12px; border: 1px solid var(--border);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(212,148,58,0.16), transparent 38%),
+    linear-gradient(145deg, rgba(42,167,193,0.12), rgba(74,232,138,0.08));
+  display: grid; place-items: center; overflow: hidden;
+}
+.spiritual-ring {
+  position: relative; width: min(320px, 88%); aspect-ratio: 1;
+  border-radius: 50%; border: 1px solid rgba(255,255,255,0.13);
+}
+.spiritual-ring::before {
+  content: ""; position: absolute; inset: 18%; border-radius: 50%;
+  border: 1px dashed rgba(255,255,255,0.14);
+}
+.spiritual-center {
+  position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+  width: 126px; height: 126px; border-radius: 50%; display: grid; place-items: center;
+  padding: 16px; text-align: center; background: rgba(11,11,14,0.72);
+  border: 1px solid rgba(212,148,58,0.34);
+}
+.spiritual-center i { color: var(--accent); font-size: 1.35rem; }
+.spiritual-center strong { color: var(--success); font-size: 1.35rem; line-height: 1; }
+.spiritual-center span { color: rgba(236,236,236,0.76); font-size: 0.72rem; font-weight: 900; line-height: 1.25; }
+.spiritual-point {
+  position: absolute; display: inline-flex; flex-direction: column; align-items: center; gap: 5px;
+  color: rgba(236,236,236,0.72); font-size: 0.74rem; font-weight: 900;
+}
+.spiritual-point i {
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); color: var(--accent);
+}
+.spiritual-point.past { left: 8%; top: 44%; }
+.spiritual-point.future { right: 8%; top: 44%; }
+.spiritual-point.planet { left: 50%; bottom: 6%; transform: translateX(-50%); }
+.spiritual-section,
+.spiritual-plan {
+  padding: 16px; border-radius: 12px; background: rgba(255,255,255,0.035); border: 1px solid var(--border);
+}
+.spiritual-section > strong {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--accent); font-size: 0.92rem;
+}
+.spiritual-chip-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+}
+.spiritual-chip-grid button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px;
+  padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
+  background: rgba(255,255,255,0.04); color: rgba(236,236,236,0.74);
+  cursor: pointer; font-family: inherit; font-size: 0.76rem; font-weight: 900;
+  transition: all 0.2s; text-align: center;
+}
+.spiritual-chip-grid button:hover { background: var(--card-h); }
+.spiritual-chip-grid button.selected {
+  color: var(--success); border-color: rgba(74,232,138,0.34); background: rgba(74,232,138,0.08);
+}
+.spiritual-chip-grid button i { width: 14px; flex: 0 0 auto; }
+.spiritual-plan {
+  display: none; flex-direction: column; gap: 10px;
+}
+.spiritual-plan.show { display: flex; animation: fadeUp 0.32s ease; }
+.spiritual-plan label:not(.spiritual-check) {
+  color: rgba(236,236,236,0.82); font-size: 0.82rem; font-weight: 900;
+}
+.spiritual-plan textarea { min-height: 92px; }
+.spiritual-check {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  color: rgba(236,236,236,0.8); font-size: 0.84rem; font-weight: 900;
+}
+.spiritual-check input { width: 18px; height: 18px; accent-color: var(--success); }
+.spiritual-commit { width: 100%; }
+.spiritual-result {
+  display: none; padding: 16px; border-radius: 12px;
+  background: rgba(74,232,138,0.08); border: 1px solid rgba(74,232,138,0.2);
+}
+.spiritual-result.show { display: block; animation: fadeUp 0.35s ease; }
+.spiritual-result strong {
+  display: block; color: var(--success); font-size: 0.92rem; margin-bottom: 4px;
+}
+.spiritual-result span {
+  display: block; color: rgba(236,236,236,0.76); font-size: 0.84rem; line-height: 1.55;
+}
+
+/* Карта множества причин (День 29) */
+.multi-cause-task { display: flex; flex-direction: column; gap: 16px; }
+.multi-cause-board {
+  display: grid; grid-template-columns: minmax(120px, 170px) 1fr; gap: 12px; align-items: stretch;
+  min-height: 150px; padding: 16px; border-radius: 12px; border: 1px solid var(--border);
+  background:
+    radial-gradient(circle at 18% 24%, rgba(212,148,58,calc(0.08 + var(--multi-cause-progress) * 0.025)), transparent 32%),
+    radial-gradient(circle at 84% 20%, rgba(42,167,193,0.13), transparent 30%),
+    linear-gradient(135deg, rgba(255,255,255,0.04), rgba(74,232,138,0.06));
+}
+.multi-cause-center,
+.multi-cause-note {
+  display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  padding: 14px; border-radius: 12px; background: rgba(11,11,14,0.45);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.multi-cause-center { align-items: center; text-align: center; }
+.multi-cause-center i { color: var(--accent); font-size: 1.35rem; }
+.multi-cause-center strong { color: var(--success); font-size: 1.9rem; line-height: 1; }
+.multi-cause-center span,
+.multi-cause-note span {
+  color: rgba(236,236,236,0.74); font-size: 0.8rem; font-weight: 800; line-height: 1.45;
+}
+.multi-cause-note strong { color: var(--accent); font-size: 0.94rem; }
+.multi-cause-task .bio-policy-chip.selected {
+  color: var(--success); border-color: rgba(74,232,138,0.34); background: rgba(74,232,138,0.08);
+}
+.multi-cause-link { width: 100%; text-decoration: none; }
+
 /* Журнал — просмотр ответов */
 .journal-item {
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
@@ -2147,7 +2393,13 @@ textarea.input-field { resize: vertical; min-height: 100px; line-height: 1.6; }
   .penguin-methods,
   .penguin-rule-options,
   .butterfly-question-grid,
-  .butterfly-value-grid { grid-template-columns: 1fr; }
+  .butterfly-value-grid,
+  .bio-ruler-board,
+  .multi-cause-board,
+  .bio-policy-columns,
+  .bio-policy-grid,
+  .social-relationship-grid,
+  .spiritual-chip-grid { grid-template-columns: 1fr; }
   .rhythm-timeline { gap: 8px; padding: 14px 10px; }
   .rhythm-line { left: 50%; right: auto; top: 16px; bottom: 16px; width: 3px; height: auto; transform: translateX(-50%); }
   .rhythm-line::after { width: 100%; height: var(--rhythm-fill); }
@@ -2185,6 +2437,12 @@ textarea.input-field { resize: vertical; min-height: 100px; line-height: 1.6; }
   .butterfly-counter { left: 10px; right: 10px; bottom: 10px; }
   .butterflies span:nth-child(7),
   .butterflies span:nth-child(8) { display: none; }
+  .bio-ruler-board { min-height: 0; }
+  .bio-ruler-scale { min-height: 54px; }
+  .bio-scale-bar { left: 18%; right: 18%; }
+  .spiritual-compass { min-height: 190px; }
+  .spiritual-center { width: 108px; height: 108px; }
+  .spiritual-point em { display: none; }
   header h1 { font-size: 1rem; }
   .btn-unlock { padding: 5px 10px; font-size: 0.7rem; }
   .toggle-label { max-width: 74px; white-space: normal; line-height: 1.1; }

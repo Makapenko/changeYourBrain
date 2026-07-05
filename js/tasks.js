@@ -27,6 +27,12 @@ function renderTask(day) {
     case 'antPopulation': return renderAntPopulation();
     case 'penguinPraise': return renderPenguinPraise();
     case 'butterflyPurpose': return renderButterflyPurpose();
+    case 'biologicalRuler': return renderBiologicalRuler();
+    case 'psychologicalRuler': return renderPsychologicalRuler();
+    case 'socialRuler': return renderSocialRuler();
+    case 'spiritualRuler': return renderSpiritualRuler();
+    case 'multiCauseMap': return renderMultiCauseMap();
+    case 'brainHealthMessage': return renderBrainHealthMessage();
     default: return '';
   }
 }
@@ -811,6 +817,301 @@ function isButterflyPurposeReady(answer) {
     getButterflyFilledCount(answer) >= 3 &&
     answer.values.length >= 1 &&
     answer.action.trim() &&
+    answer.committed
+  );
+}
+
+function normalizeBiologicalRulerAnswer() {
+  if (!state.answers.day25) {
+    state.answers.day25 = {
+      supports: [],
+      harms: [],
+      focusHarm: '',
+      decree: '',
+      sharedAction: '',
+      committed: false
+    };
+  }
+  const answer = state.answers.day25;
+  const allowedSupportIds = BIOLOGICAL_SUPPORT_POLICIES.map(item => item.id);
+  const allowedHarmIds = BIOLOGICAL_HARM_POLICIES.map(item => item.id);
+  if (!Array.isArray(answer.supports)) answer.supports = [];
+  if (!Array.isArray(answer.harms)) answer.harms = [];
+  answer.supports = answer.supports
+    .filter((id, index, ids) => allowedSupportIds.includes(id) && ids.indexOf(id) === index);
+  answer.harms = answer.harms
+    .filter((id, index, ids) => allowedHarmIds.includes(id) && ids.indexOf(id) === index);
+  answer.focusHarm = allowedHarmIds.includes(answer.focusHarm) && answer.harms.includes(answer.focusHarm)
+    ? answer.focusHarm
+    : (answer.harms[0] || '');
+  answer.decree = answer.decree || '';
+  answer.sharedAction = answer.sharedAction || '';
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function getBiologicalPolicyName(collection, id) {
+  const policy = collection.find(item => item.id === id);
+  return policy ? policy.name : id;
+}
+
+function isBiologicalRulerReady(answer) {
+  return Boolean(
+    answer.supports.length >= 2 &&
+    answer.harms.length >= 2 &&
+    answer.focusHarm &&
+    answer.decree.trim() &&
+    answer.sharedAction.trim() &&
+    answer.committed
+  );
+}
+
+function normalizePsychologicalRulerAnswer() {
+  if (!state.answers.day26) {
+    state.answers.day26 = {
+      supports: [],
+      harms: [],
+      focusHarm: '',
+      decree: '',
+      newMessage: '',
+      committed: false
+    };
+  }
+  const answer = state.answers.day26;
+  const allowedSupportIds = PSYCHOLOGICAL_SUPPORT_POLICIES.map(item => item.id);
+  const allowedHarmIds = PSYCHOLOGICAL_HARM_POLICIES.map(item => item.id);
+  if (!Array.isArray(answer.supports)) answer.supports = [];
+  if (!Array.isArray(answer.harms)) answer.harms = [];
+  answer.supports = answer.supports
+    .filter((id, index, ids) => allowedSupportIds.includes(id) && ids.indexOf(id) === index);
+  answer.harms = answer.harms
+    .filter((id, index, ids) => allowedHarmIds.includes(id) && ids.indexOf(id) === index);
+  answer.focusHarm = allowedHarmIds.includes(answer.focusHarm) && answer.harms.includes(answer.focusHarm)
+    ? answer.focusHarm
+    : (answer.harms[0] || '');
+  answer.decree = answer.decree || '';
+  answer.newMessage = answer.newMessage || '';
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function getPsychologicalPolicyName(collection, id) {
+  const policy = collection.find(item => item.id === id);
+  return policy ? policy.name : id;
+}
+
+function isPsychologicalRulerReady(answer) {
+  return Boolean(
+    answer.supports.length >= 2 &&
+    answer.harms.length >= 2 &&
+    answer.focusHarm &&
+    answer.decree.trim() &&
+    answer.newMessage.trim() &&
+    answer.committed
+  );
+}
+
+function normalizeSocialRulerAnswer() {
+  if (!state.answers.day27) {
+    state.answers.day27 = {
+      supports: [],
+      stressors: [],
+      relationships: [{name:'', impact:''}, {name:'', impact:''}],
+      focusStress: '',
+      stressStep: '',
+      connectionAction: '',
+      committed: false
+    };
+  }
+  const answer = state.answers.day27;
+  const allowedSupportIds = SOCIAL_SUPPORT_ACTIONS.map(item => item.id);
+  const allowedStressIds = SOCIAL_STRESSORS.map(item => item.id);
+  if (!Array.isArray(answer.supports)) answer.supports = [];
+  if (!Array.isArray(answer.stressors)) answer.stressors = [];
+  if (!Array.isArray(answer.relationships)) answer.relationships = [];
+  answer.supports = answer.supports
+    .filter((id, index, ids) => allowedSupportIds.includes(id) && ids.indexOf(id) === index);
+  answer.stressors = answer.stressors
+    .filter((id, index, ids) => allowedStressIds.includes(id) && ids.indexOf(id) === index);
+  while (answer.relationships.length < 2) answer.relationships.push({name:'', impact:''});
+  answer.relationships = answer.relationships.slice(0, 2).map(item => ({
+    name: item && item.name ? item.name : '',
+    impact: item && item.impact ? item.impact : ''
+  }));
+  answer.focusStress = allowedStressIds.includes(answer.focusStress) && answer.stressors.includes(answer.focusStress)
+    ? answer.focusStress
+    : (answer.stressors[0] || '');
+  answer.stressStep = answer.stressStep || '';
+  answer.connectionAction = answer.connectionAction || '';
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function isSocialRelationshipStarted(relationship) {
+  return Boolean(relationship.name.trim() || relationship.impact.trim());
+}
+
+function isSocialRelationshipComplete(relationship) {
+  return Boolean(relationship.name.trim() && relationship.impact.trim());
+}
+
+function getSocialRelationshipCount(answer) {
+  return answer.relationships.filter(isSocialRelationshipComplete).length;
+}
+
+function hasIncompleteSocialRelationship(answer) {
+  return answer.relationships.some(item => isSocialRelationshipStarted(item) && !isSocialRelationshipComplete(item));
+}
+
+function getSocialItemName(collection, id) {
+  return getCollectionField(collection, id);
+}
+
+function isSocialRulerReady(answer) {
+  return Boolean(
+    answer.supports.length >= 2 &&
+    answer.stressors.length >= 2 &&
+    getSocialRelationshipCount(answer) >= 1 &&
+    !hasIncompleteSocialRelationship(answer) &&
+    answer.focusStress &&
+    answer.stressStep.trim() &&
+    answer.connectionAction.trim() &&
+    answer.committed
+  );
+}
+
+function normalizeSpiritualRulerAnswer() {
+  if (!state.answers.day28) {
+    state.answers.day28 = {
+      anchor: '',
+      connection: '',
+      action: '',
+      when: '',
+      added: false,
+      committed: false
+    };
+  }
+  const answer = state.answers.day28;
+  const allowedAnchors = SPIRITUAL_MEANING_ANCHORS.map(item => item.id);
+  const allowedConnections = SPIRITUAL_CONNECTIONS.map(item => item.id);
+  answer.anchor = allowedAnchors.includes(answer.anchor) ? answer.anchor : '';
+  answer.connection = allowedConnections.includes(answer.connection) ? answer.connection : '';
+  answer.action = answer.action || '';
+  answer.when = answer.when || '';
+  answer.added = Boolean(answer.added);
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function getSpiritualAnchorName(id) {
+  return getCollectionField(SPIRITUAL_MEANING_ANCHORS, id);
+}
+
+function getSpiritualConnectionName(id) {
+  return getCollectionField(SPIRITUAL_CONNECTIONS, id);
+}
+
+function isSpiritualRulerReady(answer) {
+  return Boolean(
+    answer.anchor &&
+    answer.connection &&
+    answer.action.trim() &&
+    answer.when.trim() &&
+    answer.added &&
+    answer.committed
+  );
+}
+
+function normalizeMultiCauseMapAnswer() {
+  if (!state.answers.day29) {
+    state.answers.day29 = {
+      concern: '',
+      causes: [],
+      focusCause: '',
+      why: '',
+      nextStep: '',
+      planned: false,
+      committed: false
+    };
+  }
+  const answer = state.answers.day29;
+  const allowedCauseIds = MULTI_CAUSE_FACTORS.map(item => item.id);
+  const allowedStepIds = MULTI_CAUSE_NEXT_STEPS.map(item => item.id);
+  if (!Array.isArray(answer.causes)) answer.causes = [];
+  answer.concern = answer.concern || '';
+  answer.causes = answer.causes
+    .filter((id, index, ids) => allowedCauseIds.includes(id) && ids.indexOf(id) === index);
+  answer.focusCause = allowedCauseIds.includes(answer.focusCause) && answer.causes.includes(answer.focusCause)
+    ? answer.focusCause
+    : (answer.causes[0] || '');
+  answer.why = answer.why || '';
+  answer.nextStep = allowedStepIds.includes(answer.nextStep) ? answer.nextStep : '';
+  answer.planned = Boolean(answer.planned);
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function getMultiCauseName(id) {
+  return getCollectionField(MULTI_CAUSE_FACTORS, id);
+}
+
+function getMultiCauseStepName(id) {
+  return getCollectionField(MULTI_CAUSE_NEXT_STEPS, id);
+}
+
+function getBrainMessageAngleName(id) {
+  return getCollectionField(BRAIN_HEALTH_MESSAGE_ANGLES, id);
+}
+
+function getBrainMessageChannelName(id) {
+  return getCollectionField(BRAIN_HEALTH_MESSAGE_CHANNELS, id);
+}
+
+function isMultiCauseMapReady(answer) {
+  return Boolean(
+    answer.concern.trim() &&
+    answer.causes.length >= 3 &&
+    answer.focusCause &&
+    answer.why.trim() &&
+    answer.nextStep &&
+    answer.planned &&
+    answer.committed
+  );
+}
+
+function normalizeBrainHealthMessageAnswer() {
+  if (!state.answers.day30) {
+    state.answers.day30 = {
+      person: '',
+      reason: '',
+      angle: '',
+      message: 'С лучшим мозгом всегда приходит лучшая жизнь. Давайте вместе улучшим наш мозг.',
+      channel: '',
+      sent: false,
+      committed: false
+    };
+  }
+  const answer = state.answers.day30;
+  const allowedAngles = BRAIN_HEALTH_MESSAGE_ANGLES.map(item => item.id);
+  const allowedChannels = BRAIN_HEALTH_MESSAGE_CHANNELS.map(item => item.id);
+  answer.person = answer.person || '';
+  answer.reason = answer.reason || '';
+  answer.angle = allowedAngles.includes(answer.angle) ? answer.angle : '';
+  answer.message = answer.message || '';
+  answer.channel = allowedChannels.includes(answer.channel) ? answer.channel : '';
+  answer.sent = Boolean(answer.sent);
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function isBrainHealthMessageReady(answer) {
+  return Boolean(
+    answer.person.trim() &&
+    answer.reason.trim() &&
+    answer.angle &&
+    answer.message.trim() &&
+    answer.channel &&
+    answer.sent &&
     answer.committed
   );
 }
@@ -2048,6 +2349,427 @@ function renderButterflyPurpose() {
   return html;
 }
 
+/* --- День 25: Биологический правитель --- */
+function renderBiologicalRuler() {
+  const answer = normalizeBiologicalRulerAnswer();
+  const supportCount = answer.supports.length;
+  const harmCount = answer.harms.length;
+  const canPlan = supportCount >= 2 && harmCount >= 2;
+  const canCommit = canPlan && answer.focusHarm && answer.decree.trim() && answer.sharedAction.trim();
+  const balance = Math.max(-3, Math.min(3, supportCount - harmCount));
+
+  let html = `<div class="bio-ruler-task" style="--bio-balance:${balance};margin-top:12px">`;
+  html += `<div class="bio-ruler-board" aria-label="Биологический круг доброго и злого правителя">
+    <div class="bio-ruler-side good">
+      <i class="fa-solid fa-crown"></i>
+      <strong id="bioSupportCount">${supportCount}</strong>
+      <span>политики поддержки</span>
+    </div>
+    <div class="bio-ruler-scale" aria-hidden="true">
+      <div class="bio-scale-bar"><span></span></div>
+      <div class="bio-scale-pivot"><i class="fa-solid fa-heart-pulse"></i></div>
+    </div>
+    <div class="bio-ruler-side harmful">
+      <i class="fa-solid fa-chess-king"></i>
+      <strong id="bioHarmCount">${harmCount}</strong>
+      <span>политики вреда</span>
+    </div>
+  </div>`;
+
+  html += '<div class="bio-policy-columns">';
+  html += `<div class="bio-policy-column good">
+    <h4><i class="fa-solid fa-shield-heart"></i> Что поддерживает мой биологический круг</h4>
+    <div class="bio-policy-grid">
+      ${BIOLOGICAL_SUPPORT_POLICIES.map(policy => `<button type="button" class="bio-policy-chip ${answer.supports.includes(policy.id) ? 'selected' : ''}" data-bio-support="${policy.id}">
+        <i class="fa-solid ${policy.icon}"></i><span>${policy.name}</span>
+      </button>`).join('')}
+    </div>
+  </div>`;
+  html += `<div class="bio-policy-column harmful">
+    <h4><i class="fa-solid fa-triangle-exclamation"></i> Что сейчас может вредить мозгу</h4>
+    <div class="bio-policy-grid">
+      ${BIOLOGICAL_HARM_POLICIES.map(policy => `<button type="button" class="bio-policy-chip ${answer.harms.includes(policy.id) ? 'selected' : ''}" data-bio-harm="${policy.id}">
+        <i class="fa-solid ${policy.icon}"></i><span>${policy.name}</span>
+      </button>`).join('')}
+    </div>
+  </div>`;
+  html += '</div>';
+
+  html += `<div class="bio-ruler-plan ${canPlan ? 'show' : ''}" id="bioRulerPlan">
+    <strong><i class="fa-solid fa-scroll"></i> Указ доброго правителя</strong>
+    <label for="bioFocusHarm">Какую вредящую политику я ослаблю первой?</label>
+    <select class="input-field" id="bioFocusHarm" ${canPlan ? '' : 'disabled'}>
+      <option value="">Выберите из отмеченного...</option>
+      ${answer.harms.map(id => `<option value="${id}" ${answer.focusHarm === id ? 'selected' : ''}>${escapeHtml(getBiologicalPolicyName(BIOLOGICAL_HARM_POLICIES, id))}</option>`).join('')}
+    </select>
+    <textarea class="input-field" id="bioDecree" placeholder="Мой конкретный указ на сегодня: что я сделаю вместо этого?">${escapeHtml(answer.decree)}</textarea>
+    <textarea class="input-field" id="bioSharedAction" placeholder="Как это поддержит мой мозг или мозг людей рядом?">${escapeHtml(answer.sharedAction)}</textarea>
+    <button class="btn btn-secondary bio-ruler-commit" id="btnBioRulerCommit" ${canCommit ? '' : 'disabled'}>
+      <i class="fa-solid fa-crown"></i> Издать указ доброго правителя
+    </button>
+  </div>`;
+
+  html += `<div class="bio-ruler-result ${answer.committed ? 'show' : ''}" id="bioRulerResult">
+    <strong>Указ принят.</strong>
+    <span>Сегодня мои действия в биологическом круге служат здоровью мозга, а не войне против него.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 26: Психологический правитель --- */
+function renderPsychologicalRuler() {
+  const answer = normalizePsychologicalRulerAnswer();
+  const supportCount = answer.supports.length;
+  const harmCount = answer.harms.length;
+  const canPlan = supportCount >= 2 && harmCount >= 2;
+  const canCommit = canPlan && answer.focusHarm && answer.decree.trim() && answer.newMessage.trim();
+  const balance = Math.max(-3, Math.min(3, supportCount - harmCount));
+
+  let html = `<div class="bio-ruler-task psychological-ruler-task" style="--bio-balance:${balance};margin-top:12px">`;
+  html += `<div class="bio-ruler-board" aria-label="Психологический круг доброго и злого правителя">
+    <div class="bio-ruler-side good">
+      <i class="fa-solid fa-crown"></i>
+      <strong id="psySupportCount">${supportCount}</strong>
+      <span>политики поддержки</span>
+    </div>
+    <div class="bio-ruler-scale" aria-hidden="true">
+      <div class="bio-scale-bar"><span></span></div>
+      <div class="bio-scale-pivot"><i class="fa-solid fa-brain"></i></div>
+    </div>
+    <div class="bio-ruler-side harmful">
+      <i class="fa-solid fa-chess-king"></i>
+      <strong id="psyHarmCount">${harmCount}</strong>
+      <span>политики вреда</span>
+    </div>
+  </div>`;
+
+  html += '<div class="bio-policy-columns">';
+  html += `<div class="bio-policy-column good">
+    <h4><i class="fa-solid fa-shield-heart"></i> Что поддерживает мой психологический круг</h4>
+    <div class="bio-policy-grid">
+      ${PSYCHOLOGICAL_SUPPORT_POLICIES.map(policy => `<button type="button" class="bio-policy-chip ${answer.supports.includes(policy.id) ? 'selected' : ''}" data-psy-support="${policy.id}">
+        <i class="fa-solid ${policy.icon}"></i><span>${policy.name}</span>
+      </button>`).join('')}
+    </div>
+  </div>`;
+  html += `<div class="bio-policy-column harmful">
+    <h4><i class="fa-solid fa-triangle-exclamation"></i> Что может вредить психологическому здоровью</h4>
+    <div class="bio-policy-grid">
+      ${PSYCHOLOGICAL_HARM_POLICIES.map(policy => `<button type="button" class="bio-policy-chip ${answer.harms.includes(policy.id) ? 'selected' : ''}" data-psy-harm="${policy.id}">
+        <i class="fa-solid ${policy.icon}"></i><span>${policy.name}</span>
+      </button>`).join('')}
+    </div>
+  </div>`;
+  html += '</div>';
+
+  html += `<div class="bio-ruler-plan ${canPlan ? 'show' : ''}" id="psyRulerPlan">
+    <strong><i class="fa-solid fa-scroll"></i> Указ доброго правителя</strong>
+    <label for="psyFocusHarm">Какую вредящую психологическую политику я ослаблю первой?</label>
+    <select class="input-field" id="psyFocusHarm" ${canPlan ? '' : 'disabled'}>
+      <option value="">Выберите из отмеченного...</option>
+      ${answer.harms.map(id => `<option value="${id}" ${answer.focusHarm === id ? 'selected' : ''}>${escapeHtml(getPsychologicalPolicyName(PSYCHOLOGICAL_HARM_POLICIES, id))}</option>`).join('')}
+    </select>
+    <textarea class="input-field" id="psyDecree" placeholder="Мой поддерживающий шаг на сегодня...">${escapeHtml(answer.decree)}</textarea>
+    <textarea class="input-field" id="psyNewMessage" placeholder="Какую старую фразу из детства или прошлого я заменю более правдивой?">${escapeHtml(answer.newMessage)}</textarea>
+    <button class="btn btn-secondary bio-ruler-commit" id="btnPsyRulerCommit" ${canCommit ? '' : 'disabled'}>
+      <i class="fa-solid fa-crown"></i> Издать психологический указ
+    </button>
+  </div>`;
+
+  html += `<div class="bio-ruler-result ${answer.committed ? 'show' : ''}" id="psyRulerResult">
+    <strong>Психологический указ принят.</strong>
+    <span>Сегодня я укрепляю внутреннюю среду, где легче чувствовать: я достаточно хорош.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 27: Социальный правитель --- */
+function renderSocialRuler() {
+  const answer = normalizeSocialRulerAnswer();
+  const supportCount = answer.supports.length;
+  const stressCount = answer.stressors.length;
+  const relationshipCount = getSocialRelationshipCount(answer);
+  const hasIncomplete = hasIncompleteSocialRelationship(answer);
+  const canRelationships = supportCount >= 2 && stressCount >= 2;
+  const canCommit = canRelationships &&
+    relationshipCount >= 1 &&
+    !hasIncomplete &&
+    answer.focusStress &&
+    answer.stressStep.trim() &&
+    answer.connectionAction.trim();
+  const balance = Math.max(-3, Math.min(3, supportCount - stressCount));
+
+  let html = `<div class="bio-ruler-task social-ruler-task" style="--bio-balance:${balance};margin-top:12px">`;
+  html += `<div class="bio-ruler-board" aria-label="Социальный круг: связь и стресс">
+    <div class="bio-ruler-side good">
+      <i class="fa-solid fa-people-group"></i>
+      <strong id="socialSupportCount">${supportCount}</strong>
+      <span>действия связи</span>
+    </div>
+    <div class="bio-ruler-scale" aria-hidden="true">
+      <div class="bio-scale-bar"><span></span></div>
+      <div class="bio-scale-pivot"><i class="fa-solid fa-heart"></i></div>
+    </div>
+    <div class="bio-ruler-side harmful">
+      <i class="fa-solid fa-bolt"></i>
+      <strong id="socialStressCount">${stressCount}</strong>
+      <span>стрессоры</span>
+    </div>
+  </div>`;
+
+  html += '<div class="bio-policy-columns">';
+  html += `<div class="bio-policy-column good">
+    <h4><i class="fa-solid fa-link"></i> Что поддерживает мои отношения</h4>
+    <div class="bio-policy-grid">
+      ${SOCIAL_SUPPORT_ACTIONS.map(item => `<button type="button" class="bio-policy-chip ${answer.supports.includes(item.id) ? 'selected' : ''}" data-social-support="${item.id}">
+        <i class="fa-solid ${item.icon}"></i><span>${item.name}</span>
+      </button>`).join('')}
+    </div>
+  </div>`;
+  html += `<div class="bio-policy-column harmful">
+    <h4><i class="fa-solid fa-triangle-exclamation"></i> Что усиливает стресс в отношениях</h4>
+    <div class="bio-policy-grid">
+      ${SOCIAL_STRESSORS.map(item => `<button type="button" class="bio-policy-chip ${answer.stressors.includes(item.id) ? 'selected' : ''}" data-social-stress="${item.id}">
+        <i class="fa-solid ${item.icon}"></i><span>${item.name}</span>
+      </button>`).join('')}
+    </div>
+  </div>`;
+  html += '</div>';
+
+  html += `<div class="social-relationships ${canRelationships ? 'show' : ''}" id="socialRelationships">
+    <div class="social-relationships-head">
+      <strong><i class="fa-solid fa-heart-crack"></i> Какие отношения страдают из-за стресса?</strong>
+      <span><b id="socialRelationshipCount">${relationshipCount}</b> из 2 карточек</span>
+    </div>
+    <div class="social-relationship-grid">
+      ${answer.relationships.map((relationship, index) => {
+        const started = isSocialRelationshipStarted(relationship);
+        const complete = isSocialRelationshipComplete(relationship);
+        return `<div class="social-relationship-card ${started ? 'started' : ''} ${complete ? 'complete' : ''}" data-social-relationship-card="${index}">
+          <div class="social-relationship-title">
+            <span>${index + 1}</span>
+            <strong>${index === 0 ? 'Важные отношения' : 'Ещё одни отношения'}</strong>
+            ${index === 1 ? '<em>по желанию</em>' : ''}
+          </div>
+          <input class="input-field social-relationship-name" data-social-relationship-name="${index}" placeholder="Человек, роль или группа..." value="${escapeHtml(relationship.name)}">
+          <textarea class="input-field social-relationship-impact" data-social-relationship-impact="${index}" placeholder="Как стресс влияет на эту связь?">${escapeHtml(relationship.impact)}</textarea>
+          ${index === 1 ? '<button type="button" class="btn-back social-clear" id="btnSocialClearSecond"><i class="fa-solid fa-eraser"></i> Очистить вторую карточку</button>' : ''}
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="penguin-hint ${hasIncomplete ? 'show' : ''}" id="socialRelationshipHint">Если вы начали вторую карточку, завершите её или очистите поля.</div>
+  </div>`;
+
+  html += `<div class="bio-ruler-plan ${canRelationships ? 'show' : ''}" id="socialRulerPlan">
+    <strong><i class="fa-solid fa-scroll"></i> Социальный указ доброго правителя</strong>
+    <label for="socialFocusStress">Какой стрессор я ослаблю первым?</label>
+    <select class="input-field" id="socialFocusStress" ${canRelationships ? '' : 'disabled'}>
+      <option value="">Выберите из отмеченного...</option>
+      ${answer.stressors.map(id => `<option value="${id}" ${answer.focusStress === id ? 'selected' : ''}>${escapeHtml(getSocialItemName(SOCIAL_STRESSORS, id))}</option>`).join('')}
+    </select>
+    <textarea class="input-field" id="socialStressStep" placeholder="Один конкретный шаг снижения стресса сегодня...">${escapeHtml(answer.stressStep)}</textarea>
+    <textarea class="input-field" id="socialConnectionAction" placeholder="Как я поддержу важные отношения сегодня?">${escapeHtml(answer.connectionAction)}</textarea>
+    <button class="btn btn-secondary bio-ruler-commit" id="btnSocialRulerCommit" ${canCommit ? '' : 'disabled'}>
+      <i class="fa-solid fa-people-group"></i> Снизить стресс в социальном круге
+    </button>
+  </div>`;
+
+  html += `<div class="bio-ruler-result ${answer.committed ? 'show' : ''}" id="socialRulerResult">
+    <strong>Социальный указ принят.</strong>
+    <span>Сегодня я уменьшаю стресс там, где он разъединяет меня с людьми.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+function renderSpiritualRuler() {
+  const answer = normalizeSpiritualRulerAnswer();
+  const canPlan = Boolean(answer.anchor && answer.connection);
+  const canCommit = canPlan && answer.action.trim() && answer.when.trim() && answer.added;
+  const compassFill = (answer.anchor ? 1 : 0) + (answer.connection ? 1 : 0) + (answer.action.trim() ? 1 : 0) + (answer.added ? 1 : 0);
+
+  let html = `<div class="spiritual-ruler-task" style="--spiritual-fill:${compassFill};margin-top:12px">`;
+  html += `<div class="spiritual-compass" aria-label="Компас смысла">
+    <div class="spiritual-ring">
+      <span class="spiritual-point past"><i class="fa-solid fa-clock-rotate-left"></i><em>Прошлое</em></span>
+      <span class="spiritual-point future"><i class="fa-solid fa-route"></i><em>Будущее</em></span>
+      <span class="spiritual-point planet"><i class="fa-solid fa-earth-americas"></i><em>Мир</em></span>
+      <div class="spiritual-center"><i class="fa-solid fa-compass"></i><strong>${compassFill}/4</strong><span>смысл в действии</span></div>
+    </div>
+  </div>`;
+
+  html += `<div class="spiritual-section">
+    <strong><i class="fa-solid fa-star"></i> Что сегодня придаёт смысл</strong>
+    <div class="spiritual-chip-grid">
+      ${SPIRITUAL_MEANING_ANCHORS.map(anchor => `<button type="button" class="${answer.anchor === anchor.id ? 'selected' : ''}" data-spiritual-anchor="${anchor.id}">
+        <i class="fa-solid ${anchor.icon}"></i><span>${anchor.name}</span>
+      </button>`).join('')}
+    </div>
+  </div>`;
+
+  html += `<div class="spiritual-section">
+    <strong><i class="fa-solid fa-link"></i> С чем это соединяет меня сегодня</strong>
+    <div class="spiritual-chip-grid">
+      ${SPIRITUAL_CONNECTIONS.map(connection => `<button type="button" class="${answer.connection === connection.id ? 'selected' : ''}" data-spiritual-connection="${connection.id}">
+        <i class="fa-solid ${connection.icon}"></i><span>${connection.name}</span>
+      </button>`).join('')}
+    </div>
+  </div>`;
+
+  html += `<div class="spiritual-plan ${canPlan ? 'show' : ''}" id="spiritualPlan">
+    <label for="spiritualAction">Одно осмысленное дело сегодня</label>
+    <textarea class="input-field" id="spiritualAction" placeholder="Например: позвонить близкому, помочь одному человеку, сделать шаг из своих ценностей">${escapeHtml(answer.action)}</textarea>
+    <label for="spiritualWhen">Когда я добавлю или выполню это в списке дел</label>
+    <input class="input-field" id="spiritualWhen" type="text" placeholder="Например: сегодня в 18:00 или верхняя строка списка задач" value="${escapeHtml(answer.when)}">
+    <label class="spiritual-check">
+      <input type="checkbox" id="spiritualAdded" ${answer.added ? 'checked' : ''}>
+      <span>Я добавил(а) это в свой список дел</span>
+    </label>
+    <button class="btn btn-secondary spiritual-commit" id="btnSpiritualCommit" ${canCommit ? '' : 'disabled'}>
+      <i class="fa-solid fa-check"></i> Закрепить осмысленное дело
+    </button>
+  </div>`;
+
+  html += `<div class="spiritual-result ${answer.committed ? 'show' : ''}" id="spiritualResult">
+    <strong>Осмысленное дело закреплено.</strong>
+    <span>Сегодня смысл становится действием: одно дело уже есть в моём списке.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 29: Карта множества причин --- */
+function renderMultiCauseMap() {
+  const answer = normalizeMultiCauseMapAnswer();
+  const causeCount = answer.causes.length;
+  const canPlan = Boolean(answer.concern.trim() && causeCount >= 3);
+  const canCommit = Boolean(canPlan && answer.focusCause && answer.why.trim() && answer.nextStep && answer.planned);
+  const progress = Math.min(5, (answer.concern.trim() ? 1 : 0) + Math.min(3, causeCount) + (answer.nextStep ? 1 : 0));
+
+  let html = `<div class="multi-cause-task" style="--multi-cause-progress:${progress};margin-top:12px">`;
+  html += `<div class="multi-cause-board" aria-label="Карта множества причин">
+    <div class="multi-cause-center">
+      <i class="fa-solid fa-magnifying-glass-chart"></i>
+      <strong id="multiCauseCount">${causeCount}</strong>
+      <span>возможных причин</span>
+    </div>
+    <div class="multi-cause-note">
+      <strong>Не ярлык, а расследование</strong>
+      <span>Это не диагноз и не лечение. Это карта вопросов для оценки здоровья мозга и разговора со специалистом.</span>
+    </div>
+  </div>`;
+
+  html += `<div class="spiritual-section">
+    <strong><i class="fa-solid fa-circle-question"></i> Что я хочу понять глубже</strong>
+    <textarea class="input-field" id="multiCauseConcern" placeholder="Например: подавленность, тревога, вспышки раздражения, проблемы с вниманием...">${escapeHtml(answer.concern)}</textarea>
+  </div>`;
+
+  html += `<div class="spiritual-section">
+    <strong><i class="fa-solid fa-diagram-project"></i> Какие причины стоит проверить</strong>
+    <div class="bio-policy-grid">
+      ${MULTI_CAUSE_FACTORS.map(factor => `<button type="button" class="bio-policy-chip ${answer.causes.includes(factor.id) ? 'selected' : ''}" data-multi-cause="${factor.id}">
+        <i class="fa-solid ${factor.icon}"></i><span>${factor.name}</span>
+      </button>`).join('')}
+    </div>
+    <div class="penguin-hint show" id="multiCauseHint">Выберите минимум 3 направления. Чем шире карта, тем меньше риск застрять в одном ярлыке.</div>
+  </div>`;
+
+  html += `<div class="bio-ruler-plan ${canPlan ? 'show' : ''}" id="multiCausePlan">
+    <strong><i class="fa-solid fa-clipboard-check"></i> Что я проверю первым</strong>
+    <label for="multiCauseFocus">Первый фокус</label>
+    <select class="input-field" id="multiCauseFocus" ${canPlan ? '' : 'disabled'}>
+      <option value="">Выберите из отмеченного...</option>
+      ${answer.causes.map(id => `<option value="${id}" ${answer.focusCause === id ? 'selected' : ''}>${escapeHtml(getMultiCauseName(id))}</option>`).join('')}
+    </select>
+    <textarea class="input-field" id="multiCauseWhy" placeholder="Почему это направление стоит проверить?">${escapeHtml(answer.why)}</textarea>
+    <label for="multiCauseNextStep">Следующий шаг</label>
+    <select class="input-field" id="multiCauseNextStep">
+      <option value="">Выберите следующий шаг...</option>
+      ${MULTI_CAUSE_NEXT_STEPS.map(step => `<option value="${step.id}" ${answer.nextStep === step.id ? 'selected' : ''}>${escapeHtml(step.name)}</option>`).join('')}
+    </select>
+    <a class="btn btn-secondary multi-cause-link" href="https://brainhealthassessment.com/" target="_blank" rel="noopener">
+      <i class="fa-solid fa-up-right-from-square"></i> Открыть brainhealthassessment.com
+    </a>
+    <label class="spiritual-check">
+      <input type="checkbox" id="multiCausePlanned" ${answer.planned ? 'checked' : ''}>
+      <span>Я запланировал(а) оценку или конкретный следующий шаг</span>
+    </label>
+    <button class="btn btn-secondary bio-ruler-commit" id="btnMultiCauseCommit" ${canCommit ? '' : 'disabled'}>
+      <i class="fa-solid fa-check"></i> Зафиксировать карту причин
+    </button>
+  </div>`;
+
+  html += `<div class="bio-ruler-result ${answer.committed ? 'show' : ''}" id="multiCauseResult">
+    <strong>Карта причин зафиксирована.</strong>
+    <span>Я не свожу проблему к ярлыку. Я ищу причины и выбираю более точную помощь.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 30: Сообщение о здоровье мозга --- */
+function renderBrainHealthMessage() {
+  const answer = normalizeBrainHealthMessageAnswer();
+  const canDraft = Boolean(answer.person.trim() && answer.reason.trim() && answer.angle);
+  const canCommit = Boolean(canDraft && answer.message.trim() && answer.channel && answer.sent);
+  const progress = (answer.person.trim() ? 1 : 0) + (answer.reason.trim() ? 1 : 0) + (answer.angle ? 1 : 0) + (answer.channel ? 1 : 0) + (answer.sent ? 1 : 0);
+
+  let html = `<div class="multi-cause-task" style="--multi-cause-progress:${progress};margin-top:12px">`;
+  html += `<div class="multi-cause-board" aria-label="Сообщение о здоровье мозга">
+    <div class="multi-cause-center">
+      <i class="fa-solid fa-brain"></i>
+      <strong id="brainMessageProgress">${progress}/5</strong>
+      <span>шагов сообщения</span>
+    </div>
+    <div class="multi-cause-note">
+      <strong>Не ярлык, а здоровье мозга</strong>
+      <span>Выберите одного человека и отправьте короткое, тёплое сообщение без давления и диагнозов.</span>
+    </div>
+  </div>`;
+
+  html += `<div class="spiritual-section">
+    <strong><i class="fa-solid fa-user"></i> Кому это может быть полезно</strong>
+    <input class="input-field" id="brainMessagePerson" type="text" placeholder="Имя или роль человека" value="${escapeHtml(answer.person)}">
+    <textarea class="input-field" id="brainMessageReason" placeholder="Почему именно этому человеку может помочь такой взгляд?">${escapeHtml(answer.reason)}</textarea>
+  </div>`;
+
+  html += `<div class="spiritual-section">
+    <strong><i class="fa-solid fa-message"></i> Главный акцент сообщения</strong>
+    <div class="bio-policy-grid">
+      ${BRAIN_HEALTH_MESSAGE_ANGLES.map(angle => `<button type="button" class="bio-policy-chip ${answer.angle === angle.id ? 'selected' : ''}" data-brain-message-angle="${angle.id}">
+        <i class="fa-solid ${angle.icon}"></i><span>${angle.name}</span>
+      </button>`).join('')}
+    </div>
+  </div>`;
+
+  html += `<div class="bio-ruler-plan ${canDraft ? 'show' : ''}" id="brainMessagePlan">
+    <strong><i class="fa-solid fa-paper-plane"></i> Короткое сообщение</strong>
+    <textarea class="input-field" id="brainMessageText" placeholder="Напишите короткое сообщение поддержки">${escapeHtml(answer.message)}</textarea>
+    <label>Как я передам это человеку</label>
+    <div class="spiritual-chip-grid">
+      ${BRAIN_HEALTH_MESSAGE_CHANNELS.map(channel => `<button type="button" class="${answer.channel === channel.id ? 'selected' : ''}" data-brain-message-channel="${channel.id}">
+        <i class="fa-solid ${channel.icon}"></i><span>${channel.name}</span>
+      </button>`).join('')}
+    </div>
+    <label class="spiritual-check">
+      <input type="checkbox" id="brainMessageSent" ${answer.sent ? 'checked' : ''}>
+      <span>Я отправил(а) или лично передал(а) это сообщение</span>
+    </label>
+    <button class="btn btn-secondary bio-ruler-commit" id="btnBrainMessageCommit" ${canCommit ? '' : 'disabled'}>
+      <i class="fa-solid fa-check"></i> Зафиксировать сообщение
+    </button>
+  </div>`;
+
+  html += `<div class="bio-ruler-result ${answer.committed ? 'show' : ''}" id="brainMessageResult">
+    <strong>Сообщение зафиксировано.</strong>
+    <span>Сегодня я уменьшаю стыд и напоминаю: с лучшим мозгом приходит лучшая жизнь.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
 /* =========================================
    ИНИЦИАЛИЗАЦИЯ ЗАДАНИЙ (ПРИВЯЗКА СОБЫТИЙ)
    ========================================= */
@@ -2111,6 +2833,12 @@ function initDayTask(dayId, mode) {
       case 'antPopulation': initAntPopulation(); break;
       case 'penguinPraise': initPenguinPraise(); break;
       case 'butterflyPurpose': initButterflyPurpose(); break;
+      case 'biologicalRuler': initBiologicalRuler(); break;
+      case 'psychologicalRuler': initPsychologicalRuler(); break;
+      case 'socialRuler': initSocialRuler(); break;
+      case 'spiritualRuler': initSpiritualRuler(); break;
+      case 'multiCauseMap': initMultiCauseMap(); break;
+      case 'brainHealthMessage': initBrainHealthMessage(); break;
     }
   }
 }
@@ -3862,4 +4590,714 @@ function initButterflyPurpose() {
   });
 
   updateButterflyState();
+}
+
+function initBiologicalRuler() {
+  normalizeBiologicalRulerAnswer();
+
+  function clearBiologicalCommit() {
+    state.answers.day25.committed = false;
+    const result = document.getElementById('bioRulerResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updateBiologicalState() {
+    const answer = state.answers.day25;
+    const supportCount = answer.supports.length;
+    const harmCount = answer.harms.length;
+    const canPlan = supportCount >= 2 && harmCount >= 2;
+    const canCommit = canPlan && answer.focusHarm && answer.decree.trim() && answer.sharedAction.trim();
+    const task = document.querySelector('.bio-ruler-task');
+    if (task) task.style.setProperty('--bio-balance', Math.max(-3, Math.min(3, supportCount - harmCount)));
+    const supportCounter = document.getElementById('bioSupportCount');
+    if (supportCounter) supportCounter.textContent = supportCount;
+    const harmCounter = document.getElementById('bioHarmCount');
+    if (harmCounter) harmCounter.textContent = harmCount;
+    document.querySelectorAll('[data-bio-support]').forEach(button => {
+      button.classList.toggle('selected', answer.supports.includes(button.dataset.bioSupport));
+    });
+    document.querySelectorAll('[data-bio-harm]').forEach(button => {
+      button.classList.toggle('selected', answer.harms.includes(button.dataset.bioHarm));
+    });
+    const plan = document.getElementById('bioRulerPlan');
+    if (plan) plan.classList.toggle('show', canPlan);
+    const focus = document.getElementById('bioFocusHarm');
+    if (focus) {
+      focus.innerHTML = '<option value="">Выберите из отмеченного...</option>' +
+        answer.harms
+          .map(id => `<option value="${id}" ${answer.focusHarm === id ? 'selected' : ''}>${escapeHtml(getBiologicalPolicyName(BIOLOGICAL_HARM_POLICIES, id))}</option>`)
+          .join('');
+      focus.disabled = !canPlan;
+      focus.value = answer.focusHarm;
+    }
+    const commitButton = document.getElementById('btnBioRulerCommit');
+    if (commitButton) commitButton.disabled = !canCommit;
+    const result = document.getElementById('bioRulerResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isBiologicalRulerReady(answer);
+  }
+
+  function togglePolicy(key, value) {
+    const list = state.answers.day25[key];
+    const index = list.indexOf(value);
+    if (index >= 0) {
+      list.splice(index, 1);
+    } else {
+      list.push(value);
+    }
+    if (!state.answers.day25.harms.includes(state.answers.day25.focusHarm)) {
+      state.answers.day25.focusHarm = state.answers.day25.harms[0] || '';
+    }
+    clearBiologicalCommit();
+    saveState();
+    updateBiologicalState();
+  }
+
+  document.querySelectorAll('[data-bio-support]').forEach(button => {
+    button.addEventListener('click', () => togglePolicy('supports', button.dataset.bioSupport));
+  });
+
+  document.querySelectorAll('[data-bio-harm]').forEach(button => {
+    button.addEventListener('click', () => togglePolicy('harms', button.dataset.bioHarm));
+  });
+
+  const focus = document.getElementById('bioFocusHarm');
+  if (focus) focus.addEventListener('change', e => {
+    state.answers.day25.focusHarm = e.target.value;
+    clearBiologicalCommit();
+    saveState();
+    updateBiologicalState();
+  });
+
+  const decree = document.getElementById('bioDecree');
+  if (decree) decree.addEventListener('input', e => {
+    state.answers.day25.decree = e.target.value;
+    clearBiologicalCommit();
+    saveState();
+    updateBiologicalState();
+  });
+
+  const sharedAction = document.getElementById('bioSharedAction');
+  if (sharedAction) sharedAction.addEventListener('input', e => {
+    state.answers.day25.sharedAction = e.target.value;
+    clearBiologicalCommit();
+    saveState();
+    updateBiologicalState();
+  });
+
+  const commitButton = document.getElementById('btnBioRulerCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day25;
+    const canCommit = answer.supports.length >= 2 &&
+      answer.harms.length >= 2 &&
+      answer.focusHarm &&
+      answer.decree.trim() &&
+      answer.sharedAction.trim();
+    if (!canCommit) {
+      showToast('Отметьте действия с обеих сторон и заполните указ', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updateBiologicalState();
+    showToast('Указ доброго правителя принят');
+  });
+
+  updateBiologicalState();
+}
+
+function initPsychologicalRuler() {
+  normalizePsychologicalRulerAnswer();
+
+  function clearPsychologicalCommit() {
+    state.answers.day26.committed = false;
+    const result = document.getElementById('psyRulerResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updatePsychologicalState() {
+    const answer = state.answers.day26;
+    const supportCount = answer.supports.length;
+    const harmCount = answer.harms.length;
+    const canPlan = supportCount >= 2 && harmCount >= 2;
+    const canCommit = canPlan && answer.focusHarm && answer.decree.trim() && answer.newMessage.trim();
+    const task = document.querySelector('.psychological-ruler-task');
+    if (task) task.style.setProperty('--bio-balance', Math.max(-3, Math.min(3, supportCount - harmCount)));
+    const supportCounter = document.getElementById('psySupportCount');
+    if (supportCounter) supportCounter.textContent = supportCount;
+    const harmCounter = document.getElementById('psyHarmCount');
+    if (harmCounter) harmCounter.textContent = harmCount;
+    document.querySelectorAll('[data-psy-support]').forEach(button => {
+      button.classList.toggle('selected', answer.supports.includes(button.dataset.psySupport));
+    });
+    document.querySelectorAll('[data-psy-harm]').forEach(button => {
+      button.classList.toggle('selected', answer.harms.includes(button.dataset.psyHarm));
+    });
+    const plan = document.getElementById('psyRulerPlan');
+    if (plan) plan.classList.toggle('show', canPlan);
+    const focus = document.getElementById('psyFocusHarm');
+    if (focus) {
+      focus.innerHTML = '<option value="">Выберите из отмеченного...</option>' +
+        answer.harms
+          .map(id => `<option value="${id}" ${answer.focusHarm === id ? 'selected' : ''}>${escapeHtml(getPsychologicalPolicyName(PSYCHOLOGICAL_HARM_POLICIES, id))}</option>`)
+          .join('');
+      focus.disabled = !canPlan;
+      focus.value = answer.focusHarm;
+    }
+    const commitButton = document.getElementById('btnPsyRulerCommit');
+    if (commitButton) commitButton.disabled = !canCommit;
+    const result = document.getElementById('psyRulerResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isPsychologicalRulerReady(answer);
+  }
+
+  function togglePolicy(key, value) {
+    const list = state.answers.day26[key];
+    const index = list.indexOf(value);
+    if (index >= 0) {
+      list.splice(index, 1);
+    } else {
+      list.push(value);
+    }
+    if (!state.answers.day26.harms.includes(state.answers.day26.focusHarm)) {
+      state.answers.day26.focusHarm = state.answers.day26.harms[0] || '';
+    }
+    clearPsychologicalCommit();
+    saveState();
+    updatePsychologicalState();
+  }
+
+  document.querySelectorAll('[data-psy-support]').forEach(button => {
+    button.addEventListener('click', () => togglePolicy('supports', button.dataset.psySupport));
+  });
+
+  document.querySelectorAll('[data-psy-harm]').forEach(button => {
+    button.addEventListener('click', () => togglePolicy('harms', button.dataset.psyHarm));
+  });
+
+  const focus = document.getElementById('psyFocusHarm');
+  if (focus) focus.addEventListener('change', e => {
+    state.answers.day26.focusHarm = e.target.value;
+    clearPsychologicalCommit();
+    saveState();
+    updatePsychologicalState();
+  });
+
+  const decree = document.getElementById('psyDecree');
+  if (decree) decree.addEventListener('input', e => {
+    state.answers.day26.decree = e.target.value;
+    clearPsychologicalCommit();
+    saveState();
+    updatePsychologicalState();
+  });
+
+  const newMessage = document.getElementById('psyNewMessage');
+  if (newMessage) newMessage.addEventListener('input', e => {
+    state.answers.day26.newMessage = e.target.value;
+    clearPsychologicalCommit();
+    saveState();
+    updatePsychologicalState();
+  });
+
+  const commitButton = document.getElementById('btnPsyRulerCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day26;
+    const canCommit = answer.supports.length >= 2 &&
+      answer.harms.length >= 2 &&
+      answer.focusHarm &&
+      answer.decree.trim() &&
+      answer.newMessage.trim();
+    if (!canCommit) {
+      showToast('Отметьте обе стороны, поддерживающий шаг и новую фразу', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updatePsychologicalState();
+    showToast('Психологический указ принят');
+  });
+
+  updatePsychologicalState();
+}
+
+function initSocialRuler() {
+  normalizeSocialRulerAnswer();
+
+  function clearSocialCommit() {
+    state.answers.day27.committed = false;
+    const result = document.getElementById('socialRulerResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updateSocialState() {
+    const answer = state.answers.day27;
+    const supportCount = answer.supports.length;
+    const stressCount = answer.stressors.length;
+    const relationshipCount = getSocialRelationshipCount(answer);
+    const hasIncomplete = hasIncompleteSocialRelationship(answer);
+    const canRelationships = supportCount >= 2 && stressCount >= 2;
+    const canCommit = canRelationships &&
+      relationshipCount >= 1 &&
+      !hasIncomplete &&
+      answer.focusStress &&
+      answer.stressStep.trim() &&
+      answer.connectionAction.trim();
+    const task = document.querySelector('.social-ruler-task');
+    if (task) task.style.setProperty('--bio-balance', Math.max(-3, Math.min(3, supportCount - stressCount)));
+    const supportCounter = document.getElementById('socialSupportCount');
+    if (supportCounter) supportCounter.textContent = supportCount;
+    const stressCounter = document.getElementById('socialStressCount');
+    if (stressCounter) stressCounter.textContent = stressCount;
+    document.querySelectorAll('[data-social-support]').forEach(button => {
+      button.classList.toggle('selected', answer.supports.includes(button.dataset.socialSupport));
+    });
+    document.querySelectorAll('[data-social-stress]').forEach(button => {
+      button.classList.toggle('selected', answer.stressors.includes(button.dataset.socialStress));
+    });
+    const relationships = document.getElementById('socialRelationships');
+    if (relationships) relationships.classList.toggle('show', canRelationships);
+    document.querySelectorAll('.social-relationship-card').forEach(card => {
+      const relationship = answer.relationships[+card.dataset.socialRelationshipCard];
+      card.classList.toggle('started', isSocialRelationshipStarted(relationship));
+      card.classList.toggle('complete', isSocialRelationshipComplete(relationship));
+    });
+    const relationshipCounter = document.getElementById('socialRelationshipCount');
+    if (relationshipCounter) relationshipCounter.textContent = relationshipCount;
+    const hint = document.getElementById('socialRelationshipHint');
+    if (hint) hint.classList.toggle('show', hasIncomplete);
+    const plan = document.getElementById('socialRulerPlan');
+    if (plan) plan.classList.toggle('show', canRelationships);
+    const focus = document.getElementById('socialFocusStress');
+    if (focus) {
+      focus.innerHTML = '<option value="">Выберите из отмеченного...</option>' +
+        answer.stressors
+          .map(id => `<option value="${id}" ${answer.focusStress === id ? 'selected' : ''}>${escapeHtml(getSocialItemName(SOCIAL_STRESSORS, id))}</option>`)
+          .join('');
+      focus.disabled = !canRelationships;
+      focus.value = answer.focusStress;
+    }
+    const commitButton = document.getElementById('btnSocialRulerCommit');
+    if (commitButton) commitButton.disabled = !canCommit;
+    const result = document.getElementById('socialRulerResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isSocialRulerReady(answer);
+  }
+
+  function toggleSocialList(key, value) {
+    const list = state.answers.day27[key];
+    const index = list.indexOf(value);
+    if (index >= 0) {
+      list.splice(index, 1);
+    } else {
+      list.push(value);
+    }
+    if (!state.answers.day27.stressors.includes(state.answers.day27.focusStress)) {
+      state.answers.day27.focusStress = state.answers.day27.stressors[0] || '';
+    }
+    clearSocialCommit();
+    saveState();
+    updateSocialState();
+  }
+
+  document.querySelectorAll('[data-social-support]').forEach(button => {
+    button.addEventListener('click', () => toggleSocialList('supports', button.dataset.socialSupport));
+  });
+
+  document.querySelectorAll('[data-social-stress]').forEach(button => {
+    button.addEventListener('click', () => toggleSocialList('stressors', button.dataset.socialStress));
+  });
+
+  document.querySelectorAll('.social-relationship-name').forEach(input => {
+    input.addEventListener('input', e => {
+      state.answers.day27.relationships[+e.target.dataset.socialRelationshipName].name = e.target.value;
+      clearSocialCommit();
+      saveState();
+      updateSocialState();
+    });
+  });
+
+  document.querySelectorAll('.social-relationship-impact').forEach(textarea => {
+    textarea.addEventListener('input', e => {
+      state.answers.day27.relationships[+e.target.dataset.socialRelationshipImpact].impact = e.target.value;
+      clearSocialCommit();
+      saveState();
+      updateSocialState();
+    });
+  });
+
+  const clearSecond = document.getElementById('btnSocialClearSecond');
+  if (clearSecond) clearSecond.addEventListener('click', () => {
+    state.answers.day27.relationships[1] = {name:'', impact:''};
+    clearSocialCommit();
+    saveState();
+    render();
+  });
+
+  const focus = document.getElementById('socialFocusStress');
+  if (focus) focus.addEventListener('change', e => {
+    state.answers.day27.focusStress = e.target.value;
+    clearSocialCommit();
+    saveState();
+    updateSocialState();
+  });
+
+  const stressStep = document.getElementById('socialStressStep');
+  if (stressStep) stressStep.addEventListener('input', e => {
+    state.answers.day27.stressStep = e.target.value;
+    clearSocialCommit();
+    saveState();
+    updateSocialState();
+  });
+
+  const connectionAction = document.getElementById('socialConnectionAction');
+  if (connectionAction) connectionAction.addEventListener('input', e => {
+    state.answers.day27.connectionAction = e.target.value;
+    clearSocialCommit();
+    saveState();
+    updateSocialState();
+  });
+
+  const commitButton = document.getElementById('btnSocialRulerCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day27;
+    const canCommit = answer.supports.length >= 2 &&
+      answer.stressors.length >= 2 &&
+      getSocialRelationshipCount(answer) >= 1 &&
+      !hasIncompleteSocialRelationship(answer) &&
+      answer.focusStress &&
+      answer.stressStep.trim() &&
+      answer.connectionAction.trim();
+    if (!canCommit) {
+      showToast('Отметьте стрессоры, заполните отношения и социальный указ', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updateSocialState();
+    showToast('Социальный указ принят');
+  });
+
+  updateSocialState();
+}
+
+function initSpiritualRuler() {
+  normalizeSpiritualRulerAnswer();
+
+  function clearSpiritualCommit() {
+    state.answers.day28.committed = false;
+    const result = document.getElementById('spiritualResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updateSpiritualState() {
+    const answer = state.answers.day28;
+    const canPlan = Boolean(answer.anchor && answer.connection);
+    const canCommit = canPlan && answer.action.trim() && answer.when.trim() && answer.added;
+    const compassFill = (answer.anchor ? 1 : 0) + (answer.connection ? 1 : 0) + (answer.action.trim() ? 1 : 0) + (answer.added ? 1 : 0);
+    const task = document.querySelector('.spiritual-ruler-task');
+    if (task) task.style.setProperty('--spiritual-fill', compassFill);
+    const center = document.querySelector('.spiritual-center strong');
+    if (center) center.textContent = `${compassFill}/4`;
+    document.querySelectorAll('[data-spiritual-anchor]').forEach(button => {
+      button.classList.toggle('selected', answer.anchor === button.dataset.spiritualAnchor);
+    });
+    document.querySelectorAll('[data-spiritual-connection]').forEach(button => {
+      button.classList.toggle('selected', answer.connection === button.dataset.spiritualConnection);
+    });
+    const plan = document.getElementById('spiritualPlan');
+    if (plan) plan.classList.toggle('show', canPlan);
+    const commitButton = document.getElementById('btnSpiritualCommit');
+    if (commitButton) commitButton.disabled = !canCommit;
+    const result = document.getElementById('spiritualResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isSpiritualRulerReady(answer);
+  }
+
+  document.querySelectorAll('[data-spiritual-anchor]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day28.anchor = button.dataset.spiritualAnchor;
+      clearSpiritualCommit();
+      saveState();
+      updateSpiritualState();
+    });
+  });
+
+  document.querySelectorAll('[data-spiritual-connection]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day28.connection = button.dataset.spiritualConnection;
+      clearSpiritualCommit();
+      saveState();
+      updateSpiritualState();
+    });
+  });
+
+  const action = document.getElementById('spiritualAction');
+  if (action) action.addEventListener('input', e => {
+    state.answers.day28.action = e.target.value;
+    clearSpiritualCommit();
+    saveState();
+    updateSpiritualState();
+  });
+
+  const when = document.getElementById('spiritualWhen');
+  if (when) when.addEventListener('input', e => {
+    state.answers.day28.when = e.target.value;
+    clearSpiritualCommit();
+    saveState();
+    updateSpiritualState();
+  });
+
+  const added = document.getElementById('spiritualAdded');
+  if (added) added.addEventListener('change', e => {
+    state.answers.day28.added = e.target.checked;
+    clearSpiritualCommit();
+    saveState();
+    updateSpiritualState();
+  });
+
+  const commitButton = document.getElementById('btnSpiritualCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day28;
+    const canCommit = answer.anchor && answer.connection && answer.action.trim() && answer.when.trim() && answer.added;
+    if (!canCommit) {
+      showToast('Выберите опору, связь и добавьте одно дело в список', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updateSpiritualState();
+    showToast('Осмысленное дело закреплено');
+  });
+
+  updateSpiritualState();
+}
+
+function initMultiCauseMap() {
+  normalizeMultiCauseMapAnswer();
+
+  function clearMultiCauseCommit() {
+    state.answers.day29.committed = false;
+    const result = document.getElementById('multiCauseResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updateMultiCauseState() {
+    const answer = state.answers.day29;
+    const causeCount = answer.causes.length;
+    const canPlan = Boolean(answer.concern.trim() && causeCount >= 3);
+    const canCommit = Boolean(canPlan && answer.focusCause && answer.why.trim() && answer.nextStep && answer.planned);
+    const progress = Math.min(5, (answer.concern.trim() ? 1 : 0) + Math.min(3, causeCount) + (answer.nextStep ? 1 : 0));
+    const task = document.querySelector('.multi-cause-task');
+    if (task) task.style.setProperty('--multi-cause-progress', progress);
+    const counter = document.getElementById('multiCauseCount');
+    if (counter) counter.textContent = causeCount;
+    document.querySelectorAll('[data-multi-cause]').forEach(button => {
+      button.classList.toggle('selected', answer.causes.includes(button.dataset.multiCause));
+    });
+    const plan = document.getElementById('multiCausePlan');
+    if (plan) plan.classList.toggle('show', canPlan);
+    const focus = document.getElementById('multiCauseFocus');
+    if (focus) {
+      focus.innerHTML = '<option value="">Выберите из отмеченного...</option>' +
+        answer.causes
+          .map(id => `<option value="${id}" ${answer.focusCause === id ? 'selected' : ''}>${escapeHtml(getMultiCauseName(id))}</option>`)
+          .join('');
+      focus.disabled = !canPlan;
+      focus.value = answer.focusCause;
+    }
+    const commitButton = document.getElementById('btnMultiCauseCommit');
+    if (commitButton) commitButton.disabled = !canCommit;
+    const result = document.getElementById('multiCauseResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isMultiCauseMapReady(answer);
+  }
+
+  document.querySelectorAll('[data-multi-cause]').forEach(button => {
+    button.addEventListener('click', () => {
+      const answer = state.answers.day29;
+      const causeId = button.dataset.multiCause;
+      const index = answer.causes.indexOf(causeId);
+      if (index >= 0) {
+        answer.causes.splice(index, 1);
+      } else {
+        answer.causes.push(causeId);
+      }
+      if (!answer.causes.includes(answer.focusCause)) answer.focusCause = answer.causes[0] || '';
+      clearMultiCauseCommit();
+      saveState();
+      updateMultiCauseState();
+    });
+  });
+
+  const concern = document.getElementById('multiCauseConcern');
+  if (concern) concern.addEventListener('input', e => {
+    state.answers.day29.concern = e.target.value;
+    clearMultiCauseCommit();
+    saveState();
+    updateMultiCauseState();
+  });
+
+  const focus = document.getElementById('multiCauseFocus');
+  if (focus) focus.addEventListener('change', e => {
+    state.answers.day29.focusCause = e.target.value;
+    clearMultiCauseCommit();
+    saveState();
+    updateMultiCauseState();
+  });
+
+  const why = document.getElementById('multiCauseWhy');
+  if (why) why.addEventListener('input', e => {
+    state.answers.day29.why = e.target.value;
+    clearMultiCauseCommit();
+    saveState();
+    updateMultiCauseState();
+  });
+
+  const nextStep = document.getElementById('multiCauseNextStep');
+  if (nextStep) nextStep.addEventListener('change', e => {
+    state.answers.day29.nextStep = e.target.value;
+    clearMultiCauseCommit();
+    saveState();
+    updateMultiCauseState();
+  });
+
+  const planned = document.getElementById('multiCausePlanned');
+  if (planned) planned.addEventListener('change', e => {
+    state.answers.day29.planned = e.target.checked;
+    clearMultiCauseCommit();
+    saveState();
+    updateMultiCauseState();
+  });
+
+  const commitButton = document.getElementById('btnMultiCauseCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day29;
+    const canCommit = answer.concern.trim() &&
+      answer.causes.length >= 3 &&
+      answer.focusCause &&
+      answer.why.trim() &&
+      answer.nextStep &&
+      answer.planned;
+    if (!canCommit) {
+      showToast('Заполните карту причин и следующий шаг', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updateMultiCauseState();
+    showToast('Карта причин зафиксирована');
+  });
+
+  updateMultiCauseState();
+}
+
+function initBrainHealthMessage() {
+  normalizeBrainHealthMessageAnswer();
+
+  function clearBrainMessageCommit() {
+    state.answers.day30.committed = false;
+    const result = document.getElementById('brainMessageResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updateBrainMessageState() {
+    const answer = state.answers.day30;
+    const canDraft = Boolean(answer.person.trim() && answer.reason.trim() && answer.angle);
+    const canCommit = Boolean(canDraft && answer.message.trim() && answer.channel && answer.sent);
+    const progress = (answer.person.trim() ? 1 : 0) + (answer.reason.trim() ? 1 : 0) + (answer.angle ? 1 : 0) + (answer.channel ? 1 : 0) + (answer.sent ? 1 : 0);
+    const task = document.querySelector('.multi-cause-task');
+    if (task) task.style.setProperty('--multi-cause-progress', progress);
+    const counter = document.getElementById('brainMessageProgress');
+    if (counter) counter.textContent = `${progress}/5`;
+    document.querySelectorAll('[data-brain-message-angle]').forEach(button => {
+      button.classList.toggle('selected', answer.angle === button.dataset.brainMessageAngle);
+    });
+    document.querySelectorAll('[data-brain-message-channel]').forEach(button => {
+      button.classList.toggle('selected', answer.channel === button.dataset.brainMessageChannel);
+    });
+    const plan = document.getElementById('brainMessagePlan');
+    if (plan) plan.classList.toggle('show', canDraft);
+    const commitButton = document.getElementById('btnBrainMessageCommit');
+    if (commitButton) commitButton.disabled = !canCommit;
+    const result = document.getElementById('brainMessageResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isBrainHealthMessageReady(answer);
+  }
+
+  const person = document.getElementById('brainMessagePerson');
+  if (person) person.addEventListener('input', e => {
+    state.answers.day30.person = e.target.value;
+    clearBrainMessageCommit();
+    saveState();
+    updateBrainMessageState();
+  });
+
+  const reason = document.getElementById('brainMessageReason');
+  if (reason) reason.addEventListener('input', e => {
+    state.answers.day30.reason = e.target.value;
+    clearBrainMessageCommit();
+    saveState();
+    updateBrainMessageState();
+  });
+
+  document.querySelectorAll('[data-brain-message-angle]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day30.angle = button.dataset.brainMessageAngle;
+      clearBrainMessageCommit();
+      saveState();
+      updateBrainMessageState();
+    });
+  });
+
+  const message = document.getElementById('brainMessageText');
+  if (message) message.addEventListener('input', e => {
+    state.answers.day30.message = e.target.value;
+    clearBrainMessageCommit();
+    saveState();
+    updateBrainMessageState();
+  });
+
+  document.querySelectorAll('[data-brain-message-channel]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day30.channel = button.dataset.brainMessageChannel;
+      clearBrainMessageCommit();
+      saveState();
+      updateBrainMessageState();
+    });
+  });
+
+  const sent = document.getElementById('brainMessageSent');
+  if (sent) sent.addEventListener('change', e => {
+    state.answers.day30.sent = e.target.checked;
+    clearBrainMessageCommit();
+    saveState();
+    updateBrainMessageState();
+  });
+
+  const commitButton = document.getElementById('btnBrainMessageCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day30;
+    const canCommit = answer.person.trim() &&
+      answer.reason.trim() &&
+      answer.angle &&
+      answer.message.trim() &&
+      answer.channel &&
+      answer.sent;
+    if (!canCommit) {
+      showToast('Выберите человека, напишите и отправьте короткое сообщение', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updateBrainMessageState();
+    showToast('Сообщение зафиксировано');
+  });
+
+  updateBrainMessageState();
 }
