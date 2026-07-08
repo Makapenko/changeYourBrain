@@ -467,6 +467,32 @@ function renderJournalAnswer(dayId, answer) {
       if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Сообщение зафиксировано</div>';
       break;
     }
+    case 31: {
+      if (answer.person) html += `<div class="answer-label">Человек или ситуация</div><div class="answer-text">${escapeHtml(answer.person)}</div>`;
+      if (answer.behavior) html += `<div class="answer-label">Поведение</div><div class="answer-text">${escapeHtml(answer.behavior)}</div>`;
+      const causes = Array.isArray(answer.causes) ? answer.causes.map(getAlternativeReasonCauseName) : [];
+      html += '<div class="answer-label">Возможные причины</div>';
+      html += `<div class="answer-text">${causes.length ? causes.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      if (answer.focusCause) html += `<div class="answer-label">Главный фокус</div><div class="answer-text">${escapeHtml(getAlternativeReasonCauseName(answer.focusCause))}</div>`;
+      if (answer.reframe) html += `<div class="answer-label">Новая фраза</div><div class="answer-text">${escapeHtml(answer.reframe)}</div>`;
+      if (answer.nextStep) html += `<div class="answer-label">Следующий шаг</div><div class="answer-text">${escapeHtml(getAlternativeReasonStepName(answer.nextStep))}</div>`;
+      if (answer.bounded) html += '<div class="answer-label" style="color:var(--success)">Границы и точность сохранены</div>';
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Новый взгляд зафиксирован</div>';
+      break;
+    }
+    case 32: {
+      if (answer.behavior) html += `<div class="answer-label">Поступок</div><div class="answer-text">${escapeHtml(answer.behavior)}</div>`;
+      if (answer.label) html += `<div class="answer-label">Первый ярлык</div><div class="answer-text">${escapeHtml(answer.label)}</div>`;
+      const causes = Array.isArray(answer.causes) ? answer.causes.map(getLabelPauseCauseName) : [];
+      html += '<div class="answer-label">Возможные причины</div>';
+      html += `<div class="answer-text">${causes.length ? causes.map(escapeHtml).join(', ') : 'Не выбраны'}</div>`;
+      if (answer.focusCause) html += `<div class="answer-label">Главный фокус вопроса</div><div class="answer-text">${escapeHtml(getLabelPauseCauseName(answer.focusCause))}</div>`;
+      if (answer.question) html += `<div class="answer-label">Вопрос вместо ярлыка</div><div class="answer-text">${escapeHtml(answer.question)}</div>`;
+      if (answer.nextStep) html += `<div class="answer-label">Следующий шаг</div><div class="answer-text">${escapeHtml(getLabelPauseStepName(answer.nextStep))}</div>`;
+      if (answer.bounded) html += '<div class="answer-label" style="color:var(--success)">Границы и точность сохранены</div>';
+      if (answer.committed) html += '<div class="answer-label" style="color:var(--success)">Пауза перед ярлыком зафиксирована</div>';
+      break;
+    }
   }
   return html || '<p class="empty-answer">Нет данных</p>';
 }

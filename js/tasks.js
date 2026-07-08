@@ -33,6 +33,9 @@ function renderTask(day) {
     case 'spiritualRuler': return renderSpiritualRuler();
     case 'multiCauseMap': return renderMultiCauseMap();
     case 'brainHealthMessage': return renderBrainHealthMessage();
+    case 'alternativeReason': return renderAlternativeReason();
+    case 'labelPause': return renderLabelPause();
+    case 'revolutionStage': return renderRevolutionStage();
     default: return '';
   }
 }
@@ -1067,6 +1070,30 @@ function getBrainMessageChannelName(id) {
   return getCollectionField(BRAIN_HEALTH_MESSAGE_CHANNELS, id);
 }
 
+function getAlternativeReasonCauseName(id) {
+  return getCollectionField(ALTERNATIVE_REASON_CAUSES, id);
+}
+
+function getAlternativeReasonStepName(id) {
+  return getCollectionField(ALTERNATIVE_REASON_STEPS, id);
+}
+
+function getLabelPauseCauseName(id) {
+  return getCollectionField(LABEL_PAUSE_CAUSES, id);
+}
+
+function getLabelPauseStepName(id) {
+  return getCollectionField(LABEL_PAUSE_STEPS, id);
+}
+
+function getRevolutionStageName(id) {
+  return getCollectionField(REVOLUTION_STAGES, id);
+}
+
+function getRevolutionMotivatorName(id) {
+  return getCollectionField(REVOLUTION_MOTIVATORS, id);
+}
+
 function isMultiCauseMapReady(answer) {
   return Boolean(
     answer.concern.trim() &&
@@ -1112,6 +1139,134 @@ function isBrainHealthMessageReady(answer) {
     answer.message.trim() &&
     answer.channel &&
     answer.sent &&
+    answer.committed
+  );
+}
+
+function normalizeAlternativeReasonAnswer() {
+  if (!state.answers.day31) {
+    state.answers.day31 = {
+      person: '',
+      behavior: '',
+      causes: [],
+      focusCause: '',
+      reframe: '',
+      nextStep: '',
+      bounded: false,
+      committed: false
+    };
+  }
+  const answer = state.answers.day31;
+  const allowedCauseIds = ALTERNATIVE_REASON_CAUSES.map(item => item.id);
+  const allowedStepIds = ALTERNATIVE_REASON_STEPS.map(item => item.id);
+  if (!Array.isArray(answer.causes)) answer.causes = [];
+  answer.person = answer.person || '';
+  answer.behavior = answer.behavior || '';
+  answer.causes = answer.causes
+    .filter((id, index, ids) => allowedCauseIds.includes(id) && ids.indexOf(id) === index);
+  answer.focusCause = allowedCauseIds.includes(answer.focusCause) && answer.causes.includes(answer.focusCause)
+    ? answer.focusCause
+    : (answer.causes[0] || '');
+  answer.reframe = answer.reframe || '';
+  answer.nextStep = allowedStepIds.includes(answer.nextStep) ? answer.nextStep : '';
+  answer.bounded = Boolean(answer.bounded);
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function isAlternativeReasonReady(answer) {
+  return Boolean(
+    answer.person.trim() &&
+    answer.behavior.trim() &&
+    answer.causes.length >= 2 &&
+    answer.focusCause &&
+    answer.reframe.trim() &&
+    answer.nextStep &&
+    answer.bounded &&
+    answer.committed
+  );
+}
+
+function normalizeLabelPauseAnswer() {
+  if (!state.answers.day32) {
+    state.answers.day32 = {
+      behavior: '',
+      label: '',
+      causes: [],
+      focusCause: '',
+      question: '',
+      nextStep: '',
+      bounded: false,
+      committed: false
+    };
+  }
+  const answer = state.answers.day32;
+  const allowedCauseIds = LABEL_PAUSE_CAUSES.map(item => item.id);
+  const allowedStepIds = LABEL_PAUSE_STEPS.map(item => item.id);
+  if (!Array.isArray(answer.causes)) answer.causes = [];
+  answer.behavior = answer.behavior || '';
+  answer.label = answer.label || '';
+  answer.causes = answer.causes
+    .filter((id, index, ids) => allowedCauseIds.includes(id) && ids.indexOf(id) === index);
+  answer.focusCause = allowedCauseIds.includes(answer.focusCause) && answer.causes.includes(answer.focusCause)
+    ? answer.focusCause
+    : (answer.causes[0] || '');
+  answer.question = answer.question || '';
+  answer.nextStep = allowedStepIds.includes(answer.nextStep) ? answer.nextStep : '';
+  answer.bounded = Boolean(answer.bounded);
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function isLabelPauseReady(answer) {
+  return Boolean(
+    answer.behavior.trim() &&
+    answer.label.trim() &&
+    answer.causes.length >= 2 &&
+    answer.focusCause &&
+    answer.question.trim() &&
+    answer.nextStep &&
+    answer.bounded &&
+    answer.committed
+  );
+}
+
+function normalizeRevolutionStageAnswer() {
+  if (!state.answers.day33) {
+    state.answers.day33 = {
+      idea: '',
+      rejection: '',
+      stage: '',
+      motivator: '',
+      reason: '',
+      nextStep: '',
+      balanced: false,
+      committed: false
+    };
+  }
+  const answer = state.answers.day33;
+  const allowedStages = REVOLUTION_STAGES.map(item => item.id);
+  const allowedMotivators = REVOLUTION_MOTIVATORS.map(item => item.id);
+  answer.idea = answer.idea || '';
+  answer.rejection = answer.rejection || '';
+  answer.stage = allowedStages.includes(answer.stage) ? answer.stage : '';
+  answer.motivator = allowedMotivators.includes(answer.motivator) ? answer.motivator : '';
+  answer.reason = answer.reason || '';
+  answer.nextStep = answer.nextStep || '';
+  answer.balanced = Boolean(answer.balanced);
+  answer.committed = Boolean(answer.committed);
+  return answer;
+}
+
+function isRevolutionStageReady(answer) {
+  return Boolean(
+    answer.idea.trim() &&
+    answer.rejection.trim() &&
+    answer.stage &&
+    answer.motivator &&
+    answer.reason.trim() &&
+    answer.nextStep.trim() &&
+    answer.balanced &&
     answer.committed
   );
 }
@@ -2770,6 +2925,204 @@ function renderBrainHealthMessage() {
   return html;
 }
 
+/* --- День 31: Альтернативная причина --- */
+function renderAlternativeReason() {
+  const answer = normalizeAlternativeReasonAnswer();
+  const canPlan = Boolean(answer.person.trim() && answer.behavior.trim() && answer.causes.length >= 2);
+  const canCommit = Boolean(canPlan && answer.focusCause && answer.reframe.trim() && answer.nextStep && answer.bounded);
+  const progress = (answer.person.trim() ? 1 : 0) + (answer.behavior.trim() ? 1 : 0) + (answer.causes.length >= 2 ? 1 : 0) + (answer.nextStep ? 1 : 0) + (answer.bounded ? 1 : 0);
+
+  let html = `<div class="multi-cause-task" style="--multi-cause-progress:${progress};margin-top:12px">`;
+  html += `<div class="multi-cause-board" aria-label="Карта альтернативной причины">
+    <div class="multi-cause-center">
+      <i class="fa-solid fa-eye"></i>
+      <strong id="alternativeReasonProgress">${progress}/5</strong>
+      <span>шагов переосмысления</span>
+    </div>
+    <div class="multi-cause-note">
+      <strong>Сначала спросить почему</strong>
+      <span>Это не диагноз и не оправдание вреда. Это тренировка более точного взгляда с сохранением границ.</span>
+    </div>
+  </div>`;
+
+  html += `<div class="spiritual-section">
+    <strong><i class="fa-solid fa-user"></i> Трудный человек или ситуация</strong>
+    <input class="input-field" id="alternativeReasonPerson" type="text" placeholder="Имя, роль или краткое описание ситуации" value="${escapeHtml(answer.person)}">
+    <textarea class="input-field" id="alternativeReasonBehavior" placeholder="Какое поведение вызывает напряжение?">${escapeHtml(answer.behavior)}</textarea>
+  </div>`;
+
+  html += `<div class="spiritual-section">
+    <strong><i class="fa-solid fa-magnifying-glass"></i> Какие ещё причины могут быть возможны</strong>
+    <div class="bio-policy-grid">
+      ${ALTERNATIVE_REASON_CAUSES.map(cause => `<button type="button" class="bio-policy-chip ${answer.causes.includes(cause.id) ? 'selected' : ''}" data-alternative-cause="${cause.id}">
+        <i class="fa-solid ${cause.icon}"></i><span>${cause.name}</span>
+      </button>`).join('')}
+    </div>
+    <div class="penguin-hint show" id="alternativeReasonHint">Выберите минимум 2 возможные причины. Не нужно знать точно — достаточно открыть вопрос.</div>
+  </div>`;
+
+  html += `<div class="bio-ruler-plan ${canPlan ? 'show' : ''}" id="alternativeReasonPlan">
+    <strong><i class="fa-solid fa-arrows-rotate"></i> Как я посмотрю иначе</strong>
+    <label for="alternativeReasonFocus">Главный фокус</label>
+    <select class="input-field" id="alternativeReasonFocus" ${canPlan ? '' : 'disabled'}>
+      <option value="">Выберите из отмеченного...</option>
+      ${answer.causes.map(id => `<option value="${id}" ${answer.focusCause === id ? 'selected' : ''}>${escapeHtml(getAlternativeReasonCauseName(id))}</option>`).join('')}
+    </select>
+    <textarea class="input-field" id="alternativeReasonReframe" placeholder="Более любопытная фраза вместо ярлыка: например, «Возможно, за этим есть причина, которую я не вижу»">${escapeHtml(answer.reframe)}</textarea>
+    <label>Мягкий следующий шаг</label>
+    <div class="spiritual-chip-grid">
+      ${ALTERNATIVE_REASON_STEPS.map(step => `<button type="button" class="${answer.nextStep === step.id ? 'selected' : ''}" data-alternative-step="${step.id}">
+        <i class="fa-solid ${step.icon}"></i><span>${step.name}</span>
+      </button>`).join('')}
+    </div>
+    <label class="spiritual-check">
+      <input type="checkbox" id="alternativeReasonBounded" ${answer.bounded ? 'checked' : ''}>
+      <span>Я не ставлю диагноз и не оправдываю вредное поведение; я ищу более точное объяснение</span>
+    </label>
+    <button class="btn btn-secondary bio-ruler-commit" id="btnAlternativeReasonCommit" ${canCommit ? '' : 'disabled'}>
+      <i class="fa-solid fa-check"></i> Зафиксировать новый взгляд
+    </button>
+  </div>`;
+
+  html += `<div class="bio-ruler-result ${answer.committed ? 'show' : ''}" id="alternativeReasonResult">
+    <strong>Новый взгляд зафиксирован.</strong>
+    <span>Я могу держать границы и всё равно спрашивать: что ещё может стоять за этим поведением?</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 32: Пауза перед ярлыком --- */
+function renderLabelPause() {
+  const answer = normalizeLabelPauseAnswer();
+  const canPlan = Boolean(answer.behavior.trim() && answer.label.trim() && answer.causes.length >= 2);
+  const canCommit = Boolean(canPlan && answer.focusCause && answer.question.trim() && answer.nextStep && answer.bounded);
+  const progress = (answer.behavior.trim() ? 1 : 0) + (answer.label.trim() ? 1 : 0) + (answer.causes.length >= 2 ? 1 : 0) + (answer.nextStep ? 1 : 0) + (answer.bounded ? 1 : 0);
+
+  let html = `<div class="multi-cause-task" style="--multi-cause-progress:${progress};margin-top:12px">`;
+  html += `<div class="multi-cause-board" aria-label="Пауза перед ярлыком">
+    <div class="multi-cause-center">
+      <i class="fa-solid fa-hand"></i>
+      <strong id="labelPauseProgress">${progress}/5</strong>
+      <span>шагов паузы</span>
+    </div>
+    <div class="multi-cause-note">
+      <strong>Легко назвать плохим; труднее спросить почему</strong>
+      <span>Это не диагноз и не оправдание вреда. Это короткая пауза между ярлыком и более точным вопросом.</span>
+    </div>
+  </div>`;
+
+  html += `<div class="spiritual-section">
+    <strong><i class="fa-solid fa-triangle-exclamation"></i> Поступок и первый ярлык</strong>
+    <textarea class="input-field" id="labelPauseBehavior" placeholder="Какой поступок хочется назвать плохим?">${escapeHtml(answer.behavior)}</textarea>
+    <input class="input-field" id="labelPauseLabel" type="text" placeholder="Какой поспешный ярлык или вывод приходит в голову?" value="${escapeHtml(answer.label)}">
+  </div>`;
+
+  html += `<div class="spiritual-section">
+    <strong><i class="fa-solid fa-magnifying-glass"></i> Что может стоять за поведением</strong>
+    <div class="bio-policy-grid">
+      ${LABEL_PAUSE_CAUSES.map(cause => `<button type="button" class="bio-policy-chip ${answer.causes.includes(cause.id) ? 'selected' : ''}" data-label-cause="${cause.id}">
+        <i class="fa-solid ${cause.icon}"></i><span>${cause.name}</span>
+      </button>`).join('')}
+    </div>
+    <div class="penguin-hint show" id="labelPauseHint">Выберите минимум 2 гипотезы. Это вопросы для размышления, не выводы и не диагнозы.</div>
+  </div>`;
+
+  html += `<div class="bio-ruler-plan ${canPlan ? 'show' : ''}" id="labelPausePlan">
+    <strong><i class="fa-solid fa-circle-question"></i> Вопрос вместо ярлыка</strong>
+    <label for="labelPauseFocus">Главный фокус вопроса</label>
+    <select class="input-field" id="labelPauseFocus" ${canPlan ? '' : 'disabled'}>
+      <option value="">Выберите из отмеченного...</option>
+      ${answer.causes.map(id => `<option value="${id}" ${answer.focusCause === id ? 'selected' : ''}>${escapeHtml(getLabelPauseCauseName(id))}</option>`).join('')}
+    </select>
+    <textarea class="input-field" id="labelPauseQuestion" placeholder="Например: «Что могло стоять за этим поступком, кроме того, что он плохой человек?»">${escapeHtml(answer.question)}</textarea>
+    <label>Следующий шаг</label>
+    <div class="spiritual-chip-grid">
+      ${LABEL_PAUSE_STEPS.map(step => `<button type="button" class="${answer.nextStep === step.id ? 'selected' : ''}" data-label-step="${step.id}">
+        <i class="fa-solid ${step.icon}"></i><span>${step.name}</span>
+      </button>`).join('')}
+    </div>
+    <label class="spiritual-check">
+      <input type="checkbox" id="labelPauseBounded" ${answer.bounded ? 'checked' : ''}>
+      <span>Я ищу причины, но не оправдываю вред и не ставлю диагноз</span>
+    </label>
+    <button class="btn btn-secondary bio-ruler-commit" id="btnLabelPauseCommit" ${canCommit ? '' : 'disabled'}>
+      <i class="fa-solid fa-check"></i> Зафиксировать паузу перед ярлыком
+    </button>
+  </div>`;
+
+  html += `<div class="bio-ruler-result ${answer.committed ? 'show' : ''}" id="labelPauseResult">
+    <strong>Пауза зафиксирована.</strong>
+    <span>Сегодня я выбираю не поспешный ярлык, а более точный вопрос: почему?</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
+/* --- День 33: Пять стадий большой идеи --- */
+function renderRevolutionStage() {
+  const answer = normalizeRevolutionStageAnswer();
+  const canPlan = Boolean(answer.idea.trim() && answer.rejection.trim() && answer.stage);
+  const canCommit = Boolean(canPlan && answer.motivator && answer.reason.trim() && answer.nextStep.trim() && answer.balanced);
+  const progress = (answer.idea.trim() ? 1 : 0) + (answer.rejection.trim() ? 1 : 0) + (answer.stage ? 1 : 0) + (answer.motivator ? 1 : 0) + (answer.balanced ? 1 : 0);
+  const stage = REVOLUTION_STAGES.find(item => item.id === answer.stage);
+
+  let html = `<div class="multi-cause-task" style="--multi-cause-progress:${progress};margin-top:12px">`;
+  html += `<div class="multi-cause-board" aria-label="Пять стадий большой идеи">
+    <div class="multi-cause-center">
+      <i class="fa-solid fa-lightbulb"></i>
+      <strong id="revolutionProgress">${progress}/5</strong>
+      <span>шагов устойчивости</span>
+    </div>
+    <div class="multi-cause-note">
+      <strong>Критика не всегда означает конец</strong>
+      <span>Определите стадию идеи и один трезвый следующий шаг, прежде чем сдаться из-за неприятия.</span>
+    </div>
+  </div>`;
+
+  html += `<div class="spiritual-section">
+    <strong><i class="fa-solid fa-lightbulb"></i> Большая идея и неприятие</strong>
+    <textarea class="input-field" id="revolutionIdea" placeholder="Какая ваша большая идея была отвергнута или высмеяна?">${escapeHtml(answer.idea)}</textarea>
+    <textarea class="input-field" id="revolutionRejection" placeholder="В чём именно было неприятие или критика?">${escapeHtml(answer.rejection)}</textarea>
+  </div>`;
+
+  html += `<div class="spiritual-section">
+    <strong><i class="fa-solid fa-stairs"></i> На какой стадии находится идея</strong>
+    <div class="bio-policy-grid">
+      ${REVOLUTION_STAGES.map(item => `<button type="button" class="bio-policy-chip ${answer.stage === item.id ? 'selected' : ''}" title="${escapeHtml(item.desc)}" data-revolution-stage="${item.id}">
+        <i class="fa-solid ${item.icon}"></i><span>${item.name}</span>
+      </button>`).join('')}
+    </div>
+    <div class="penguin-hint ${stage ? 'show' : ''}" id="revolutionStageHint">${stage ? escapeHtml(stage.desc) : 'Выберите стадию, которая лучше всего описывает путь идеи сейчас.'}</div>
+  </div>`;
+
+  html += `<div class="bio-ruler-plan ${canPlan ? 'show' : ''}" id="revolutionPlan">
+    <strong><i class="fa-solid fa-compass"></i> Как сохранить фокус</strong>
+    <label>Главный источник мотивации</label>
+    <div class="spiritual-chip-grid">
+      ${REVOLUTION_MOTIVATORS.map(item => `<button type="button" class="${answer.motivator === item.id ? 'selected' : ''}" data-revolution-motivator="${item.id}">
+        <i class="fa-solid ${item.icon}"></i><span>${item.name}</span>
+      </button>`).join('')}
+    </div>
+    <textarea class="input-field" id="revolutionReason" placeholder="Почему эту идею стоит продолжать проверять или развивать?">${escapeHtml(answer.reason)}</textarea>
+    <textarea class="input-field" id="revolutionNextStep" placeholder="Один следующий шаг без спора с критиками">${escapeHtml(answer.nextStep)}</textarea>
+    <label class="spiritual-check">
+      <input type="checkbox" id="revolutionBalanced" ${answer.balanced ? 'checked' : ''}>
+      <span>Я учитываю критику, но не отдаю ей право решать, стоит ли продолжать</span>
+    </label>
+    <button class="btn btn-secondary bio-ruler-commit" id="btnRevolutionCommit" ${canCommit ? '' : 'disabled'}>
+      <i class="fa-solid fa-check"></i> Зафиксировать стадию и следующий шаг
+    </button>
+  </div>`;
+
+  html += `<div class="bio-ruler-result ${answer.committed ? 'show' : ''}" id="revolutionResult">
+    <strong>Стадия зафиксирована.</strong>
+    <span>Я могу видеть неприятие как стадию пути, а не как окончательный приговор идее.</span>
+  </div>`;
+  html += '</div>';
+  return html;
+}
+
 /* =========================================
    ИНИЦИАЛИЗАЦИЯ ЗАДАНИЙ (ПРИВЯЗКА СОБЫТИЙ)
    ========================================= */
@@ -2839,6 +3192,9 @@ function initDayTask(dayId, mode) {
       case 'spiritualRuler': initSpiritualRuler(); break;
       case 'multiCauseMap': initMultiCauseMap(); break;
       case 'brainHealthMessage': initBrainHealthMessage(); break;
+      case 'alternativeReason': initAlternativeReason(); break;
+      case 'labelPause': initLabelPause(); break;
+      case 'revolutionStage': initRevolutionStage(); break;
     }
   }
 }
@@ -5300,4 +5656,389 @@ function initBrainHealthMessage() {
   });
 
   updateBrainMessageState();
+}
+
+function initAlternativeReason() {
+  normalizeAlternativeReasonAnswer();
+
+  function clearAlternativeReasonCommit() {
+    state.answers.day31.committed = false;
+    const result = document.getElementById('alternativeReasonResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updateAlternativeReasonState() {
+    const answer = state.answers.day31;
+    const canPlan = Boolean(answer.person.trim() && answer.behavior.trim() && answer.causes.length >= 2);
+    const canCommit = Boolean(canPlan && answer.focusCause && answer.reframe.trim() && answer.nextStep && answer.bounded);
+    const progress = (answer.person.trim() ? 1 : 0) + (answer.behavior.trim() ? 1 : 0) + (answer.causes.length >= 2 ? 1 : 0) + (answer.nextStep ? 1 : 0) + (answer.bounded ? 1 : 0);
+    const task = document.querySelector('.multi-cause-task');
+    if (task) task.style.setProperty('--multi-cause-progress', progress);
+    const counter = document.getElementById('alternativeReasonProgress');
+    if (counter) counter.textContent = `${progress}/5`;
+    document.querySelectorAll('[data-alternative-cause]').forEach(button => {
+      button.classList.toggle('selected', answer.causes.includes(button.dataset.alternativeCause));
+    });
+    document.querySelectorAll('[data-alternative-step]').forEach(button => {
+      button.classList.toggle('selected', answer.nextStep === button.dataset.alternativeStep);
+    });
+    const plan = document.getElementById('alternativeReasonPlan');
+    if (plan) plan.classList.toggle('show', canPlan);
+    const focus = document.getElementById('alternativeReasonFocus');
+    if (focus) {
+      focus.innerHTML = '<option value="">Выберите из отмеченного...</option>' +
+        answer.causes
+          .map(id => `<option value="${id}" ${answer.focusCause === id ? 'selected' : ''}>${escapeHtml(getAlternativeReasonCauseName(id))}</option>`)
+          .join('');
+      focus.disabled = !canPlan;
+      focus.value = answer.focusCause;
+    }
+    const commitButton = document.getElementById('btnAlternativeReasonCommit');
+    if (commitButton) commitButton.disabled = !canCommit;
+    const result = document.getElementById('alternativeReasonResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isAlternativeReasonReady(answer);
+  }
+
+  const person = document.getElementById('alternativeReasonPerson');
+  if (person) person.addEventListener('input', e => {
+    state.answers.day31.person = e.target.value;
+    clearAlternativeReasonCommit();
+    saveState();
+    updateAlternativeReasonState();
+  });
+
+  const behavior = document.getElementById('alternativeReasonBehavior');
+  if (behavior) behavior.addEventListener('input', e => {
+    state.answers.day31.behavior = e.target.value;
+    clearAlternativeReasonCommit();
+    saveState();
+    updateAlternativeReasonState();
+  });
+
+  document.querySelectorAll('[data-alternative-cause]').forEach(button => {
+    button.addEventListener('click', () => {
+      const answer = state.answers.day31;
+      const causeId = button.dataset.alternativeCause;
+      const index = answer.causes.indexOf(causeId);
+      if (index >= 0) {
+        answer.causes.splice(index, 1);
+      } else {
+        answer.causes.push(causeId);
+      }
+      if (!answer.causes.includes(answer.focusCause)) answer.focusCause = answer.causes[0] || '';
+      clearAlternativeReasonCommit();
+      saveState();
+      updateAlternativeReasonState();
+    });
+  });
+
+  const focus = document.getElementById('alternativeReasonFocus');
+  if (focus) focus.addEventListener('change', e => {
+    state.answers.day31.focusCause = e.target.value;
+    clearAlternativeReasonCommit();
+    saveState();
+    updateAlternativeReasonState();
+  });
+
+  const reframe = document.getElementById('alternativeReasonReframe');
+  if (reframe) reframe.addEventListener('input', e => {
+    state.answers.day31.reframe = e.target.value;
+    clearAlternativeReasonCommit();
+    saveState();
+    updateAlternativeReasonState();
+  });
+
+  document.querySelectorAll('[data-alternative-step]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day31.nextStep = button.dataset.alternativeStep;
+      clearAlternativeReasonCommit();
+      saveState();
+      updateAlternativeReasonState();
+    });
+  });
+
+  const bounded = document.getElementById('alternativeReasonBounded');
+  if (bounded) bounded.addEventListener('change', e => {
+    state.answers.day31.bounded = e.target.checked;
+    clearAlternativeReasonCommit();
+    saveState();
+    updateAlternativeReasonState();
+  });
+
+  const commitButton = document.getElementById('btnAlternativeReasonCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day31;
+    const canCommit = answer.person.trim() &&
+      answer.behavior.trim() &&
+      answer.causes.length >= 2 &&
+      answer.focusCause &&
+      answer.reframe.trim() &&
+      answer.nextStep &&
+      answer.bounded;
+    if (!canCommit) {
+      showToast('Заполните карту альтернативной причины и следующий шаг', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updateAlternativeReasonState();
+    showToast('Новый взгляд зафиксирован');
+  });
+
+  updateAlternativeReasonState();
+}
+
+function initLabelPause() {
+  normalizeLabelPauseAnswer();
+
+  function clearLabelPauseCommit() {
+    state.answers.day32.committed = false;
+    const result = document.getElementById('labelPauseResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updateLabelPauseState() {
+    const answer = state.answers.day32;
+    const canPlan = Boolean(answer.behavior.trim() && answer.label.trim() && answer.causes.length >= 2);
+    const canCommit = Boolean(canPlan && answer.focusCause && answer.question.trim() && answer.nextStep && answer.bounded);
+    const progress = (answer.behavior.trim() ? 1 : 0) + (answer.label.trim() ? 1 : 0) + (answer.causes.length >= 2 ? 1 : 0) + (answer.nextStep ? 1 : 0) + (answer.bounded ? 1 : 0);
+    const task = document.querySelector('.multi-cause-task');
+    if (task) task.style.setProperty('--multi-cause-progress', progress);
+    const counter = document.getElementById('labelPauseProgress');
+    if (counter) counter.textContent = `${progress}/5`;
+    document.querySelectorAll('[data-label-cause]').forEach(button => {
+      button.classList.toggle('selected', answer.causes.includes(button.dataset.labelCause));
+    });
+    document.querySelectorAll('[data-label-step]').forEach(button => {
+      button.classList.toggle('selected', answer.nextStep === button.dataset.labelStep);
+    });
+    const plan = document.getElementById('labelPausePlan');
+    if (plan) plan.classList.toggle('show', canPlan);
+    const focus = document.getElementById('labelPauseFocus');
+    if (focus) {
+      focus.innerHTML = '<option value="">Выберите из отмеченного...</option>' +
+        answer.causes
+          .map(id => `<option value="${id}" ${answer.focusCause === id ? 'selected' : ''}>${escapeHtml(getLabelPauseCauseName(id))}</option>`)
+          .join('');
+      focus.disabled = !canPlan;
+      focus.value = answer.focusCause;
+    }
+    const commitButton = document.getElementById('btnLabelPauseCommit');
+    if (commitButton) commitButton.disabled = !canCommit;
+    const result = document.getElementById('labelPauseResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isLabelPauseReady(answer);
+  }
+
+  const behavior = document.getElementById('labelPauseBehavior');
+  if (behavior) behavior.addEventListener('input', e => {
+    state.answers.day32.behavior = e.target.value;
+    clearLabelPauseCommit();
+    saveState();
+    updateLabelPauseState();
+  });
+
+  const label = document.getElementById('labelPauseLabel');
+  if (label) label.addEventListener('input', e => {
+    state.answers.day32.label = e.target.value;
+    clearLabelPauseCommit();
+    saveState();
+    updateLabelPauseState();
+  });
+
+  document.querySelectorAll('[data-label-cause]').forEach(button => {
+    button.addEventListener('click', () => {
+      const answer = state.answers.day32;
+      const causeId = button.dataset.labelCause;
+      const index = answer.causes.indexOf(causeId);
+      if (index >= 0) {
+        answer.causes.splice(index, 1);
+      } else {
+        answer.causes.push(causeId);
+      }
+      if (!answer.causes.includes(answer.focusCause)) answer.focusCause = answer.causes[0] || '';
+      clearLabelPauseCommit();
+      saveState();
+      updateLabelPauseState();
+    });
+  });
+
+  const focus = document.getElementById('labelPauseFocus');
+  if (focus) focus.addEventListener('change', e => {
+    state.answers.day32.focusCause = e.target.value;
+    clearLabelPauseCommit();
+    saveState();
+    updateLabelPauseState();
+  });
+
+  const question = document.getElementById('labelPauseQuestion');
+  if (question) question.addEventListener('input', e => {
+    state.answers.day32.question = e.target.value;
+    clearLabelPauseCommit();
+    saveState();
+    updateLabelPauseState();
+  });
+
+  document.querySelectorAll('[data-label-step]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day32.nextStep = button.dataset.labelStep;
+      clearLabelPauseCommit();
+      saveState();
+      updateLabelPauseState();
+    });
+  });
+
+  const bounded = document.getElementById('labelPauseBounded');
+  if (bounded) bounded.addEventListener('change', e => {
+    state.answers.day32.bounded = e.target.checked;
+    clearLabelPauseCommit();
+    saveState();
+    updateLabelPauseState();
+  });
+
+  const commitButton = document.getElementById('btnLabelPauseCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day32;
+    const canCommit = answer.behavior.trim() &&
+      answer.label.trim() &&
+      answer.causes.length >= 2 &&
+      answer.focusCause &&
+      answer.question.trim() &&
+      answer.nextStep &&
+      answer.bounded;
+    if (!canCommit) {
+      showToast('Заполните паузу перед ярлыком и следующий шаг', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updateLabelPauseState();
+    showToast('Пауза зафиксирована');
+  });
+
+  updateLabelPauseState();
+}
+
+function initRevolutionStage() {
+  normalizeRevolutionStageAnswer();
+
+  function clearRevolutionCommit() {
+    state.answers.day33.committed = false;
+    const result = document.getElementById('revolutionResult');
+    if (result) result.classList.remove('show');
+  }
+
+  function updateRevolutionState() {
+    const answer = state.answers.day33;
+    const canPlan = Boolean(answer.idea.trim() && answer.rejection.trim() && answer.stage);
+    const canCommit = Boolean(canPlan && answer.motivator && answer.reason.trim() && answer.nextStep.trim() && answer.balanced);
+    const progress = (answer.idea.trim() ? 1 : 0) + (answer.rejection.trim() ? 1 : 0) + (answer.stage ? 1 : 0) + (answer.motivator ? 1 : 0) + (answer.balanced ? 1 : 0);
+    const selectedStage = REVOLUTION_STAGES.find(item => item.id === answer.stage);
+    const task = document.querySelector('.multi-cause-task');
+    if (task) task.style.setProperty('--multi-cause-progress', progress);
+    const counter = document.getElementById('revolutionProgress');
+    if (counter) counter.textContent = `${progress}/5`;
+    document.querySelectorAll('[data-revolution-stage]').forEach(button => {
+      button.classList.toggle('selected', answer.stage === button.dataset.revolutionStage);
+    });
+    document.querySelectorAll('[data-revolution-motivator]').forEach(button => {
+      button.classList.toggle('selected', answer.motivator === button.dataset.revolutionMotivator);
+    });
+    const hint = document.getElementById('revolutionStageHint');
+    if (hint) {
+      hint.classList.toggle('show', Boolean(selectedStage));
+      hint.textContent = selectedStage ? selectedStage.desc : 'Выберите стадию, которая лучше всего описывает путь идеи сейчас.';
+    }
+    const plan = document.getElementById('revolutionPlan');
+    if (plan) plan.classList.toggle('show', canPlan);
+    const commitButton = document.getElementById('btnRevolutionCommit');
+    if (commitButton) commitButton.disabled = !canCommit;
+    const result = document.getElementById('revolutionResult');
+    if (result) result.classList.toggle('show', answer.committed);
+    const completeButton = document.getElementById('btnCompleteDay');
+    if (completeButton) completeButton.disabled = !isRevolutionStageReady(answer);
+  }
+
+  const idea = document.getElementById('revolutionIdea');
+  if (idea) idea.addEventListener('input', e => {
+    state.answers.day33.idea = e.target.value;
+    clearRevolutionCommit();
+    saveState();
+    updateRevolutionState();
+  });
+
+  const rejection = document.getElementById('revolutionRejection');
+  if (rejection) rejection.addEventListener('input', e => {
+    state.answers.day33.rejection = e.target.value;
+    clearRevolutionCommit();
+    saveState();
+    updateRevolutionState();
+  });
+
+  document.querySelectorAll('[data-revolution-stage]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day33.stage = button.dataset.revolutionStage;
+      clearRevolutionCommit();
+      saveState();
+      updateRevolutionState();
+    });
+  });
+
+  document.querySelectorAll('[data-revolution-motivator]').forEach(button => {
+    button.addEventListener('click', () => {
+      state.answers.day33.motivator = button.dataset.revolutionMotivator;
+      clearRevolutionCommit();
+      saveState();
+      updateRevolutionState();
+    });
+  });
+
+  const reason = document.getElementById('revolutionReason');
+  if (reason) reason.addEventListener('input', e => {
+    state.answers.day33.reason = e.target.value;
+    clearRevolutionCommit();
+    saveState();
+    updateRevolutionState();
+  });
+
+  const nextStep = document.getElementById('revolutionNextStep');
+  if (nextStep) nextStep.addEventListener('input', e => {
+    state.answers.day33.nextStep = e.target.value;
+    clearRevolutionCommit();
+    saveState();
+    updateRevolutionState();
+  });
+
+  const balanced = document.getElementById('revolutionBalanced');
+  if (balanced) balanced.addEventListener('change', e => {
+    state.answers.day33.balanced = e.target.checked;
+    clearRevolutionCommit();
+    saveState();
+    updateRevolutionState();
+  });
+
+  const commitButton = document.getElementById('btnRevolutionCommit');
+  if (commitButton) commitButton.addEventListener('click', () => {
+    const answer = state.answers.day33;
+    const canCommit = answer.idea.trim() &&
+      answer.rejection.trim() &&
+      answer.stage &&
+      answer.motivator &&
+      answer.reason.trim() &&
+      answer.nextStep.trim() &&
+      answer.balanced;
+    if (!canCommit) {
+      showToast('Заполните идею, стадию и следующий шаг', 'info');
+      return;
+    }
+    answer.committed = true;
+    saveState();
+    updateRevolutionState();
+    showToast('Стадия зафиксирована');
+  });
+
+  updateRevolutionState();
 }
